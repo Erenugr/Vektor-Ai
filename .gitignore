@@ -1,0 +1,31 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+
+# Production
+/build
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment secrets & local notes
+.env
+.env.local
+.env.*.local
+apiler.txt
+VEKTOR_AI_SPEC.md
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts

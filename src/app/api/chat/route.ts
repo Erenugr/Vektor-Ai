@@ -1,0 +1,389 @@
+import {
+  convertToModelMessages,
+  streamText,
+  type FileUIPart,
+  type UIMessage,
+} from "ai";
+import { z } from "zod";
+import { VISION_FALLBACK_MODEL_ID } from "@/lib/ai/models";
+import {
+  formatProviderErrorTR,
+  resolveLanguageModel,
+} from "@/lib/ai/providers";
+import {
+  buildRateLimitHeaders,
+  enforceRateLimit,
+  isAuthRequired,
+  recordUsageMetric,
+} from "@/lib/rate-limit/upstash";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const maxDuration = 60;
+
+const MAX_REQUEST_BYTES = 10 * 1024 * 1024; // 10 MB safety ceiling
+const MAX_MESSAGES_PER_REQUEST = 60;
+const MAX_SINGLE_MESSAGE_CHARS = 24_000;
+const MAX_FILES_PER_MESSAGE = 4;
+
+const DEFAULT_SYSTEM_PROMPT = `Sen Vektor AI asistanısın.
+- Kullanıcı aksini istemedikçe açık, akıcı ve doğal Türkçe yanıt ver.
+- Kod yazarken temiz, modern ve üretim kalitesinde örnekler sun; kod bloklarında mutlaka programlama dilini belirt.
+- Kullanıcı görsel, PDF veya kod dosyası eklediğinde içeriği dikkatle inceleyip doğrudan somut analiz yap.
+- Gereksiz dolgu cümlelerinden kaçın; net, yapılandırılmış ve doğrudan faydalı cevaplar üret.`;
+
+const chatRequestSchema = z.object({
+  messages: z
+    .array(z.any())
+    .min(1, "En az bir mesaj gerekli.")
+    .max(
+      MAX_MESSAGES_PER_REQUEST,
+      `Tek istekte en fazla ${MAX_MESSAGES_PER_REQUEST} mesaj gönderilebilir.`
+    ),
+  modelId: z.string().max(120).optional(),
+  systemPrompt: z.string().max(4000).optional(),
+  conversationId: z.string().uuid().optional().nullable(),
+  isRegenerate: z.boolean().optional(),
+});
+
+const MAX_DECODED_TEXT_CHARS = 80_000;
+
+function extractTextFromUIMessage(msg: UIMessage): string {
+  if (!Array.isArray(msg.parts)) return "";
+  return msg.parts
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+}
+
+function extractAttachmentMetadata(msg: UIMessage) {
+  if (!Array.isArray(msg.parts)) return [];
+  return msg.parts
+    .filter((p): p is FileUIPart => p.type === "file")
+    .map((p) => ({
+      filename: p.filename ?? "ekli-dosya",
+      mediaType: p.mediaType,
+    }));
+}
+
+function isTextFilePart(part: FileUIPart): boolean {
+  const mt = (part.mediaType || "").toLowerCase();
+  return (
+    mt.startsWith("text/") ||
+    mt === "application/json" ||
+    mt === "application/javascript"
+  );
+}
+
+function isBinaryMultimodalPart(part: FileUIPart): boolean {
+  const mt = (part.mediaType || "").toLowerCase();
+  return mt.startsWith("image/") || mt === "application/pdf";
+}
+
+function decodeDataUrlToUtf8(dataUrl: string): string | null {
+  try {
+    const commaIdx = dataUrl.indexOf(",");
+    if (commaIdx === -1) return null;
+    const header = dataUrl.slice(0, commaIdx);
+    const payload = dataUrl.slice(commaIdx + 1);
+    const raw = header.includes(";base64")
+      ? Buffer.from(payload, "base64").toString("utf8")
+      : decodeURIComponent(payload);
+    return raw.length > MAX_DECODED_TEXT_CHARS
+      ? `${raw.slice(0, MAX_DECODED_TEXT_CHARS)}\n\n[... dosya uzunluğu nedeniyle kırpıldı ...]`
+      : raw;
+  } catch {
+    return null;
+  }
+}
+
+function detectCodeFenceLang(filename?: string): string {
+  if (!filename) return "text";
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    ts: "typescript",
+    tsx: "tsx",
+    js: "javascript",
+    jsx: "jsx",
+    py: "python",
+    sql: "sql",
+    json: "json",
+    md: "markdown",
+    css: "css",
+    html: "html",
+    yml: "yaml",
+    yaml: "yaml",
+    sh: "bash",
+    go: "go",
+    rs: "rust",
+    java: "java",
+    cpp: "cpp",
+    cs: "csharp",
+  };
+  return map[ext] ?? "text";
+}
+
+function normalizeMessagesForProvider(
+  uiMessages: UIMessage[],
+  allowBinaryMultimodal: boolean
+): Array<Omit<UIMessage, "id">> {
+  return uiMessages.map((msg) => {
+    const parts: UIMessage["parts"] = [];
+
+    for (const part of msg.parts ?? []) {
+      if (part.type === "file") {
+        if (isTextFilePart(part)) {
+          const decoded = decodeDataUrlToUtf8(part.url);
+          if (decoded !== null) {
+            const lang = detectCodeFenceLang(part.filename);
+            parts.push({
+              type: "text",
+              text: `\n[Ekli Dosya: ${part.filename ?? "belge.txt"}]\n\`\`\`${lang}\n${decoded}\n\`\`\`\n`,
+            });
+          }
+          continue;
+        }
+
+        if (isBinaryMultimodalPart(part)) {
+          if (allowBinaryMultimodal) {
+            parts.push(part);
+          } else {
+            parts.push({
+              type: "text",
+              text: `[Ekli dosya: ${part.filename ?? part.mediaType}]`,
+            });
+          }
+          continue;
+        }
+      }
+
+      parts.push(part);
+    }
+
+    return {
+      role: msg.role,
+      parts,
+      metadata: msg.metadata,
+    };
+  });
+}
+
+export async function POST(request: Request) {
+  try {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (contentLength > MAX_REQUEST_BYTES) {
+      return Response.json(
+        { error: "İstek boyutu çok büyük (maksimum 10 MB)." },
+        { status: 413 }
+      );
+    }
+
+    const rawBody = await request.json();
+    const parsed = chatRequestSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return Response.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ??
+            "Geçersiz sohbet isteği gönderildi.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const {
+      messages: rawMessages,
+      modelId,
+      systemPrompt,
+      conversationId,
+      isRegenerate,
+    } = parsed.data;
+    const uiMessages = rawMessages as UIMessage[];
+
+    // Guard against oversized individual messages or excessive file attachments
+    const latestMessage = uiMessages[uiMessages.length - 1];
+    if (latestMessage) {
+      const latestText = extractTextFromUIMessage(latestMessage);
+      if (latestText.length > MAX_SINGLE_MESSAGE_CHARS) {
+        return Response.json(
+          {
+            error: `Mesaj çok uzun (en fazla ${MAX_SINGLE_MESSAGE_CHARS.toLocaleString("tr-TR")} karakter).`,
+          },
+          { status: 400 }
+        );
+      }
+      const latestFiles = Array.isArray(latestMessage.parts)
+        ? latestMessage.parts.filter((p) => p.type === "file")
+        : [];
+      if (latestFiles.length > MAX_FILES_PER_MESSAGE) {
+        return Response.json(
+          {
+            error: `Tek mesajda en fazla ${MAX_FILES_PER_MESSAGE} dosya eklenebilir.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Resolve Supabase session once (used for auth gate, Upstash tier & cloud persistence)
+    const supabase = await createSupabaseServerClient().catch(() => null);
+    let authUserId: string | null = null;
+    if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+      authUserId = user?.id ?? null;
+    }
+
+    if (isAuthRequired() && !authUserId) {
+      return Response.json(
+        { error: "Sohbeti kullanmak için lütfen hesabınla giriş yap." },
+        { status: 401 }
+      );
+    }
+
+    // Upstash Redis sliding-window rate limit + daily global safety cap
+    const rateLimit = await enforceRateLimit("chat", request, authUserId);
+    const rateHeaders = buildRateLimitHeaders(rateLimit);
+
+    if (!rateLimit.allowed) {
+      const message =
+        rateLimit.reason === "global_daily_cap"
+          ? "Günlük sistem sohbet kotasına ulaşıldı. Kota gece yarısı (UTC) yenilenir."
+          : `Sohbet istek limitine ulaştın (${rateLimit.limit} istek / ${rateLimit.windowLabel}). ${rateLimit.retryAfterSeconds} saniye sonra tekrar deneyebilirsin.${rateLimit.tier === "guest" ? " Giriş yaparak 2 kat daha yüksek kota kazanabilirsin." : ""}`;
+
+      return Response.json(
+        { error: message },
+        {
+          status: 429,
+          headers: rateHeaders,
+        }
+      );
+    }
+
+    const hasBinaryMedia = uiMessages.some((m) =>
+      Array.isArray(m.parts)
+        ? m.parts.some((p) => p.type === "file" && isBinaryMultimodalPart(p))
+        : false
+    );
+
+    let resolved = resolveLanguageModel(modelId);
+    if (
+      hasBinaryMedia &&
+      (!resolved.config.supportsVision || !resolved.config.supportsPdf)
+    ) {
+      resolved = resolveLanguageModel(VISION_FALLBACK_MODEL_ID);
+    }
+
+    const { config, model } = resolved;
+
+    // Non-blocking daily usage telemetry in Upstash Redis
+    void recordUsageMetric("chat", request, authUserId);
+
+    const effectiveSystem = systemPrompt?.trim()
+      ? `${DEFAULT_SYSTEM_PROMPT}\n\nKullanıcı Özel Talimatı:\n${systemPrompt.trim()}`
+      : DEFAULT_SYSTEM_PROMPT;
+
+    let supabasePersistContext: {
+      supabase: NonNullable<typeof supabase>;
+      userId: string;
+      conversationId: string;
+    } | null = null;
+
+    if (conversationId && supabase && authUserId) {
+      try {
+        if (isRegenerate) {
+          supabasePersistContext = {
+            supabase,
+            userId: authUserId,
+            conversationId,
+          };
+        } else {
+          const lastMessage = uiMessages[uiMessages.length - 1];
+          if (lastMessage?.role === "user") {
+            const userText = extractTextFromUIMessage(lastMessage);
+            const attachments = extractAttachmentMetadata(lastMessage);
+            const contentToSave =
+              userText ||
+              (attachments.length > 0
+                ? `[Ekli dosya: ${attachments.map((a) => a.filename).join(", ")}]`
+                : "");
+
+            if (contentToSave) {
+              let insertResult = await supabase.from("messages").insert({
+                conversation_id: conversationId,
+                user_id: authUserId,
+                role: "user",
+                content: contentToSave,
+                model_id: config.id,
+                attachments,
+              });
+
+              if (insertResult.error) {
+                insertResult = await supabase.from("messages").insert({
+                  conversation_id: conversationId,
+                  user_id: authUserId,
+                  role: "user",
+                  content: contentToSave,
+                  model_id: config.id,
+                });
+              }
+
+              if (!insertResult.error) {
+                supabasePersistContext = {
+                  supabase,
+                  userId: authUserId,
+                  conversationId,
+                };
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+
+    const sanitizedMessages = normalizeMessagesForProvider(
+      uiMessages,
+      Boolean(config.supportsVision)
+    );
+
+    const modelMessages = await convertToModelMessages(sanitizedMessages);
+
+    const result = streamText({
+      model,
+      system: effectiveSystem,
+      messages: modelMessages,
+      onFinish: async ({ text }) => {
+        if (!supabasePersistContext || !text.trim()) return;
+        try {
+          await supabasePersistContext.supabase.from("messages").insert({
+            conversation_id: supabasePersistContext.conversationId,
+            user_id: supabasePersistContext.userId,
+            role: "assistant",
+            content: text,
+            model_id: config.id,
+          });
+        } catch {
+          // Non-blocking persistence error
+        }
+      },
+    });
+
+    return result.toUIMessageStreamResponse({
+      sendReasoning: true,
+      headers: {
+        "X-Vektor-Model": config.id,
+        ...rateHeaders,
+      },
+      onError: (err) => formatProviderErrorTR(err),
+    });
+  } catch (error) {
+    return Response.json(
+      { error: formatProviderErrorTR(error) },
+      { status: 500 }
+    );
+  }
+}
