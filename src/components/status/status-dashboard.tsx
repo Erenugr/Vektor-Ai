@@ -125,7 +125,7 @@ export function StatusDashboard() {
         },
         {
           name: "Vektor Apex Motoru",
-          role: "Vektor Codex, Vektor Ultra & Vektor Spark — ileri kodlama ve derin mantık",
+          role: "Vektor Omega, Vektor Codex, Vektor Ultra & Vektor Spark — 1M bağlamlı ileri kodlama ve derin mantık",
           ok: health.providers.openrouter,
           detail: health.providers.openrouter ? "Aktif" : "Eksik",
         },

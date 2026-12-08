@@ -360,6 +360,9 @@ export async function POST(request: Request) {
       model,
       system: effectiveSystem,
       messages: modelMessages,
+      ...(config.defaultMaxOutputTokens
+        ? { maxOutputTokens: config.defaultMaxOutputTokens }
+        : {}),
       onFinish: async ({ text }) => {
         if (!supabasePersistContext || !text.trim()) return;
         try {

@@ -79,6 +79,22 @@ export const AI_MODELS: AIModelConfig[] = [
   },
   // Vektor Apex (Coding & Flagship Reasoning)
   {
+    id: "vektor-ergo-1.0",
+    name: "Vektor Omega",
+    provider: "openrouter",
+    providerLabel: "Vektor Apex",
+    modelId: "amazon/ergo-1.0",
+    bedrockModelId: "global.amazon.ergo-1.0",
+    defaultMaxOutputTokens: 16384,
+    tagline:
+      "1M bağlamlı amiral gemisi; sürekli derin akıl yürütme, çok adımlı ajan iş akışları ve yazılım mühendisliği.",
+    category: "Kodlama & Akıl Yürütme",
+    badge: "Amiral Gemisi",
+    contextWindow: "1M",
+    supportsVision: false,
+    supportsPdf: false,
+  },
+  {
     id: "or-nemotron-ultra-550b",
     name: "Vektor Codex",
     provider: "openrouter",

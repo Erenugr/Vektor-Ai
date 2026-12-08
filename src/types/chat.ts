@@ -6,6 +6,8 @@ export interface AIModelConfig {
   provider: AIProviderId;
   providerLabel: string;
   modelId: string;
+  bedrockModelId?: string;
+  defaultMaxOutputTokens?: number;
   tagline: string;
   category: "Genel" | "Ultra Hızlı" | "Kodlama & Akıl Yürütme";
   badge: string;
