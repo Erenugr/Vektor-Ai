@@ -1,8 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, Check, Cpu, Lightning, Sparkle } from "@phosphor-icons/react";
-import { AI_MODELS, PROVIDER_META, getModelConfig } from "@/lib/ai/models";
+import {
+  CaretDown,
+  Check,
+  Clock,
+  Cpu,
+  Lightning,
+  Sparkle,
+} from "@phosphor-icons/react";
+import {
+  AI_MODELS,
+  PROVIDER_META,
+  getSelectableModelConfig,
+} from "@/lib/ai/models";
 import { cn } from "@/lib/utils";
 import type { AIProviderId } from "@/types/chat";
 
@@ -31,7 +42,7 @@ export function ModelSelector({
 }: ModelSelectorProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const activeModel = getModelConfig(selectedModelId);
+  const activeModel = getSelectableModelConfig(selectedModelId);
   const activeProvider = PROVIDER_META[activeModel.provider];
 
   useEffect(() => {
@@ -137,36 +148,49 @@ export function ModelSelector({
 
                   <div className="space-y-1">
                     {groupModels.map((model) => {
-                      const isSelected = model.id === activeModel.id;
+                      const isComingSoon = Boolean(model.comingSoon);
+                      const isSelected = !isComingSoon && model.id === activeModel.id;
                       return (
                         <button
                           key={model.id}
                           type="button"
                           role="option"
+                          disabled={isComingSoon}
+                          aria-disabled={isComingSoon}
                           aria-selected={isSelected}
                           onClick={() => {
+                            if (isComingSoon) return;
                             onSelectModel(model.id);
                             setOpen(false);
                           }}
                           className={cn(
-                            "flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
-                            isSelected
-                              ? "border border-sky-500/35 bg-[#16233d]"
-                              : "border border-transparent hover:bg-[#141e35]"
+                            "flex w-full items-start justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                            isComingSoon
+                              ? "cursor-not-allowed border border-dashed border-[#233252] bg-[#0b1222]/75 opacity-60"
+                              : isSelected
+                                ? "cursor-pointer border border-sky-500/35 bg-[#16233d]"
+                                : "cursor-pointer border border-transparent hover:bg-[#141e35]"
                           )}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-sm font-medium text-slate-100">
+                              <span
+                                className={cn(
+                                  "text-sm font-medium",
+                                  isComingSoon ? "text-slate-400" : "text-slate-100"
+                                )}
+                              >
                                 {model.name}
                               </span>
                               <span
                                 className={cn(
                                   "rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium",
-                                  meta.badgeClass
+                                  isComingSoon
+                                    ? "border-amber-500/35 bg-amber-500/12 text-amber-300"
+                                    : meta.badgeClass
                                 )}
                               >
-                                {model.badge}
+                                {isComingSoon ? "Yakında Geliyor" : model.badge}
                               </span>
                               <span className="font-mono text-[10px] text-slate-500">
                                 {model.contextWindow}
@@ -183,13 +207,21 @@ export function ModelSelector({
                           </div>
 
                           <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-                            {isSelected && (
-                              <Check
-                                size={16}
-                                weight="bold"
-                                className="text-emerald-400"
+                            {isComingSoon ? (
+                              <Clock
+                                size={15}
+                                className="text-amber-400/80"
                                 aria-hidden="true"
                               />
+                            ) : (
+                              isSelected && (
+                                <Check
+                                  size={16}
+                                  weight="bold"
+                                  className="text-emerald-400"
+                                  aria-hidden="true"
+                                />
+                              )
                             )}
                           </div>
                         </button>

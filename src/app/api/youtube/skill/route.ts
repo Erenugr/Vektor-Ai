@@ -87,7 +87,7 @@ export async function POST(request: Request) {
         ? "gemini-3.1-flash-lite"
         : isProviderConfigured("groq")
           ? "groq-qwen3.8-27b"
-          : "or-nemotron-ultra-550b");
+          : "or-nemotron-3.5-lightning");
 
     const { config, model } = resolveLanguageModel(chosenModelId);
 

@@ -16,7 +16,7 @@ export const BUILTIN_PROMPTS: PromptTemplate[] = [
     title: "Kıdemli Kod İncelemesi",
     description: "Güvenlik açıkları, performans darboğazları ve temiz kod önerileri",
     category: "Kodlama",
-    recommendedModelId: "or-nemotron-ultra-550b",
+    recommendedModelId: "or-nemotron-3.5-lightning",
     content:
       "Aşağıdaki kodu (veya eklediğim dosyayı) kıdemli bir yazılım mühendisi gözüyle incele:\n1. Kritik hata veya güvenlik açıkları\n2. Performans / bellek iyileştirmeleri\n3. Okunabilirlik ve mimari öneriler\n4. İyileştirilmiş güncel kod örneği\n\nKod:\n",
   },
@@ -36,7 +36,7 @@ export const BUILTIN_PROMPTS: PromptTemplate[] = [
     title: "PostgreSQL & RLS Şema Üretici",
     description: "İndeksler ve Row Level Security politikalarıyla üretim SQL'i",
     category: "Sistem",
-    recommendedModelId: "or-nemotron-ultra-550b",
+    recommendedModelId: "or-nemotron-3.5-lightning",
     content:
       "Aşağıdaki ihtiyaç için PostgreSQL uyumlu üretim kalitesinde SQL şeması oluştur. İlişkileri, indeksleri, `updated_at` tetikleyicisini ve sıkı Row Level Security (RLS) politikalarını ekle:\n\nGereksinim:\n",
   },

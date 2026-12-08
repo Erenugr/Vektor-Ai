@@ -7,6 +7,7 @@ import {
   ChatCircleText,
   Check,
   CloudCheck,
+  Code,
   HardDrive,
   ImageSquare,
   MagnifyingGlass,
@@ -180,6 +181,24 @@ export function Sidebar({
           </span>
           <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
             VIDEO
+          </span>
+        </Link>
+
+        <Link
+          href="/plus?from=codex"
+          onClick={onCloseMobile}
+          className="flex w-full items-center justify-between rounded-xl border border-violet-500/30 bg-[#121730] px-3 py-2 text-xs font-medium text-slate-100 transition-colors hover:border-violet-400/60 hover:bg-[#181f3d] hover:text-white"
+        >
+          <span className="flex items-center gap-2">
+            <Code
+              size={15}
+              className="text-violet-400"
+              aria-hidden="true"
+            />
+            <span>Vektor Codex</span>
+          </span>
+          <span className="rounded border border-violet-400/35 bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-200">
+            PLUS
           </span>
         </Link>
 

@@ -272,6 +272,14 @@ export async function POST(request: Request) {
     );
 
     let resolved = resolveLanguageModel(modelId);
+    if (resolved.config.comingSoon) {
+      return Response.json(
+        {
+          error: `${resolved.config.name} çok yakında kullanıma açılacak. Şimdilik diğer Vektor modellerini seçebilirsin.`,
+        },
+        { status: 400, headers: rateHeaders }
+      );
+    }
     if (
       hasBinaryMedia &&
       (!resolved.config.supportsVision || !resolved.config.supportsPdf)

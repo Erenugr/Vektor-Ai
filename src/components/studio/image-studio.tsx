@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowsOutSimple,
   Check,
+  Code,
   Copy,
   DownloadSimple,
   Heart,
@@ -345,6 +346,16 @@ export function ImageStudio() {
           >
             <VideoCamera size={14} aria-hidden="true" />
             <span>Vektor Video</span>
+          </Link>
+          <Link
+            href="/plus?from=codex"
+            className="hidden items-center gap-1.5 rounded-xl border border-violet-500/35 bg-[#141933] px-2.5 py-1 text-xs font-medium text-violet-200 transition-colors hover:border-violet-400/60 hover:text-white sm:inline-flex"
+          >
+            <Code size={14} aria-hidden="true" />
+            <span>Vektor Codex</span>
+            <span className="rounded bg-violet-500/25 px-1 py-0.5 font-mono text-[9px] text-violet-200">
+              PLUS
+            </span>
           </Link>
           <Link
             href="/status"

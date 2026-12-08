@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BookBookmark,
   ChatCircleText,
+  Code,
   Cpu,
   DownloadSimple,
   ImageSquare,
@@ -24,6 +25,7 @@ interface CommandItem {
   label: string;
   sublabel?: string;
   badge?: string;
+  disabled?: boolean;
   keywords: string;
   onSelect: () => void;
 }
@@ -42,6 +44,7 @@ interface CommandPaletteProps {
   onOpenPromptLibrary: () => void;
   onOpenImageStudio: () => void;
   onOpenYouTubeStudio: () => void;
+  onOpenCodex: () => void;
   onOpenStatus: () => void;
   onExportMarkdown: () => void;
   onExportJson: () => void;
@@ -61,6 +64,7 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
     onOpenPromptLibrary,
     onOpenImageStudio,
     onOpenYouTubeStudio,
+    onOpenCodex,
     onOpenStatus,
     onExportMarkdown,
     onExportJson,
@@ -96,6 +100,15 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
         badge: "Video",
         keywords: "vektor video youtube shorts senaryo kanca hook seslendirme mp4",
         onSelect: onOpenYouTubeStudio,
+      },
+      {
+        id: "act-codex",
+        group: "Hızlı Aksiyonlar",
+        label: "Vektor Codex Stüdyosu (Vektor Plus)",
+        sublabel: "Ayrı yazılım mühendisliği stüdyosu — Vektor Plus planına yükselt",
+        badge: "PLUS",
+        keywords: "vektor codex plus yazilim kodlama satin al yukselt pro",
+        onSelect: onOpenCodex,
       },
       {
         id: "act-status",
@@ -150,11 +163,16 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
       group: "Modeller",
       label: m.name,
       sublabel: m.tagline,
-      badge: m.supportsVision
-        ? `${PROVIDER_META[m.provider].shortLabel} · Görsel`
-        : PROVIDER_META[m.provider].shortLabel,
+      badge: m.comingSoon
+        ? "Yakında Geliyor"
+        : m.supportsVision
+          ? `${PROVIDER_META[m.provider].shortLabel} · Görsel`
+          : PROVIDER_META[m.provider].shortLabel,
+      disabled: Boolean(m.comingSoon),
       keywords: `${m.name} ${m.providerLabel} ${m.category} ${m.badge} model`,
-      onSelect: () => onSelectModel(m.id),
+      onSelect: () => {
+        if (!m.comingSoon) onSelectModel(m.id);
+      },
     }));
 
     const promptItems: CommandItem[] = prompts.map((p) => ({
@@ -184,6 +202,7 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
     onNewChat,
     onOpenImageStudio,
     onOpenYouTubeStudio,
+    onOpenCodex,
     onOpenStatus,
     onOpenPromptLibrary,
     onOpenSystemPrompt,
@@ -230,7 +249,7 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
       } else if (e.key === "Enter") {
         e.preventDefault();
         const active = filtered[safeIndex];
-        if (active) {
+        if (active && !active.disabled) {
           active.onSelect();
           onClose();
         }
@@ -254,6 +273,9 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
       return (
         <VideoCamera size={15} className="text-rose-400" aria-hidden="true" />
       );
+    }
+    if (item.id === "act-codex") {
+      return <Code size={15} className="text-violet-400" aria-hidden="true" />;
     }
     if (item.id === "act-status") {
       return (
@@ -350,16 +372,21 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
                     )}
                     <button
                       type="button"
+                      disabled={Boolean(item.disabled)}
+                      aria-disabled={Boolean(item.disabled)}
                       onMouseEnter={() => setSelectedIndex(idx)}
                       onClick={() => {
+                        if (item.disabled) return;
                         item.onSelect();
                         onClose();
                       }}
                       className={cn(
-                        "flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors",
-                        isActive
-                          ? "bg-[#172542] text-white"
-                          : "text-slate-300 hover:bg-[#131e36]"
+                        "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors",
+                        item.disabled
+                          ? "cursor-not-allowed opacity-55"
+                          : isActive
+                            ? "cursor-pointer bg-[#172542] text-white"
+                            : "cursor-pointer text-slate-300 hover:bg-[#131e36]"
                       )}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -415,6 +442,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       onOpenPromptLibrary={props.onOpenPromptLibrary}
       onOpenImageStudio={props.onOpenImageStudio}
       onOpenYouTubeStudio={props.onOpenYouTubeStudio}
+      onOpenCodex={props.onOpenCodex}
       onOpenStatus={props.onOpenStatus}
       onExportMarkdown={props.onExportMarkdown}
       onExportJson={props.onExportJson}

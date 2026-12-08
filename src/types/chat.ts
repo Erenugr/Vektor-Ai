@@ -13,6 +13,7 @@ export interface AIModelConfig {
   badge: string;
   contextWindow: string;
   isDefault?: boolean;
+  comingSoon?: boolean;
   supportsVision?: boolean;
   supportsPdf?: boolean;
 }

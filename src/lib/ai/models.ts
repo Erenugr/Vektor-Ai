@@ -87,24 +87,11 @@ export const AI_MODELS: AIModelConfig[] = [
     bedrockModelId: "global.amazon.ergo-1.0",
     defaultMaxOutputTokens: 16384,
     tagline:
-      "1M bağlamlı amiral gemisi; sürekli derin akıl yürütme, çok adımlı ajan iş akışları ve yazılım mühendisliği.",
+      "1M bağlamlı amiral gemisi; sürekli derin akıl yürütme, çok adımlı ajan iş akışları ve ileri mühendislik.",
     category: "Kodlama & Akıl Yürütme",
-    badge: "Amiral Gemisi",
+    badge: "Yakında Geliyor",
     contextWindow: "1M",
-    supportsVision: false,
-    supportsPdf: false,
-  },
-  {
-    id: "or-nemotron-ultra-550b",
-    name: "Vektor Codex",
-    provider: "openrouter",
-    providerLabel: "Vektor Apex",
-    modelId: "nvidia/nemotron-3-ultra-550b-a55b:free",
-    tagline:
-      "Amiral gemisi yazılım mimarisi, tam yığın kodlama ve karmaşık hata ayıklama.",
-    category: "Kodlama & Akıl Yürütme",
-    badge: "Kodlama",
-    contextWindow: "131K",
+    comingSoon: true,
     supportsVision: false,
     supportsPdf: false,
   },
@@ -115,7 +102,7 @@ export const AI_MODELS: AIModelConfig[] = [
     providerLabel: "Vektor Apex",
     modelId: "nvidia/nemotron-3.5-lightning:free",
     tagline:
-      "Hızlı sistem tasarımı, refactoring, teknik dokümantasyon ve çok adımlı analiz.",
+      "Hızlı sistem tasarımı, kodlama, refactoring, teknik dokümantasyon ve çok adımlı analiz.",
     category: "Kodlama & Akıl Yürütme",
     badge: "Akıl Yürütme",
     contextWindow: "131K",
@@ -142,9 +129,19 @@ export function getModelConfig(id?: string | null): AIModelConfig {
   if (!id) {
     return AI_MODELS[0];
   }
+  if (id === "or-nemotron-ultra-550b") {
+    return (
+      AI_MODELS.find((m) => m.id === "or-nemotron-3.5-lightning") ?? AI_MODELS[0]
+    );
+  }
   return (
     AI_MODELS.find((m) => m.id === id || m.modelId === id) ?? AI_MODELS[0]
   );
+}
+
+export function getSelectableModelConfig(id?: string | null): AIModelConfig {
+  const cfg = getModelConfig(id);
+  return cfg.comingSoon ? AI_MODELS[0] : cfg;
 }
 
 export const PROVIDER_META: Record<

@@ -550,8 +550,11 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   }, []);
 
   const handleSelectModel = useCallback((modelId: string) => {
-    setSelectedModelId(modelId);
-    selectedModelIdRef.current = modelId;
+    const resolvedCfg = getModelConfig(modelId);
+    if (resolvedCfg.comingSoon) return;
+    const safeId = resolvedCfg.id;
+    setSelectedModelId(safeId);
+    selectedModelIdRef.current = safeId;
 
     const convId = activeConversationIdRef.current;
     if (!convId) return;
@@ -560,14 +563,14 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
       fetch(`/api/conversations/${convId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ modelId }),
+        body: JSON.stringify({ modelId: safeId }),
       }).catch(() => null);
       setConversations((prev) =>
-        prev.map((c) => (c.id === convId ? { ...c, modelId } : c))
+        prev.map((c) => (c.id === convId ? { ...c, modelId: safeId } : c))
       );
     } else {
       const nextStore = localStoreRef.current.map((c) =>
-        c.id === convId ? { ...c, modelId } : c
+        c.id === convId ? { ...c, modelId: safeId } : c
       );
       setLocalStore(nextStore);
       saveLocalConversations(nextStore);
@@ -1077,6 +1080,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         onOpenPromptLibrary={() => setPromptLibraryOpen(true)}
         onOpenImageStudio={() => router.push("/studio")}
         onOpenYouTubeStudio={() => router.push("/youtube")}
+        onOpenCodex={() => router.push("/plus?from=codex")}
         onOpenStatus={() => router.push("/status")}
         onExportMarkdown={handleExportMarkdown}
         onExportJson={handleExportJson}

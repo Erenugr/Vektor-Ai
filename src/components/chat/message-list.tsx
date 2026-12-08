@@ -36,10 +36,10 @@ interface StarterPrompt {
 const STARTER_PROMPTS: StarterPrompt[] = [
   {
     title: "Next.js & TypeScript Kodu",
-    subtitle: "Vektor Codex ile temiz ve ölçeklenebilir mimari",
+    subtitle: "Vektor Ultra ile temiz ve ölçeklenebilir mimari",
     prompt:
       "Next.js App Router için hız sınırlamalı, Zod doğrulamalı temiz bir API route örneği yazar mısın?",
-    recommendedModelId: "or-nemotron-ultra-550b",
+    recommendedModelId: "or-nemotron-3.5-lightning",
     icon: "code",
   },
   {
