@@ -169,6 +169,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   const [chatQuota, setChatQuota] = useState<{
     remaining: number;
     limit: number;
+    unlimited?: boolean;
   } | null>(null);
   const [customError, setCustomError] = useState<string | null>(null);
 
@@ -222,12 +223,14 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
       const res = await fetch("/api/quota", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as {
+        unlimited?: boolean;
         chat?: { remaining: number; limit: number };
       };
       if (data.chat) {
         setChatQuota({
           remaining: data.chat.remaining,
           limit: data.chat.limit,
+          unlimited: Boolean(data.unlimited),
         });
       }
     } catch {

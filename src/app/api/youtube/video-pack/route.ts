@@ -44,14 +44,14 @@ const requestSchema = z.object({
       "cyberpunk",
     ])
     .default("cinematic"),
-  sceneCount: z.number().int().min(3).max(6).default(5),
+  sceneCount: z.number().int().min(3).max(12).default(5),
   voiceProfile: z.string().max(2500).optional(),
   modelId: z.string().max(120).optional(),
 });
 
 const sceneSchema = z.object({
   beat: z.string().min(1),
-  durationSec: z.number().min(3).max(20),
+  durationSec: z.number().min(3).max(30),
   narration: z.string().min(1),
   onScreenText: z.string().min(1),
   visualPrompt: z.string().min(5),
@@ -62,7 +62,7 @@ const rawPackSchema = z.object({
   thumbnailText: z.string().min(1),
   thumbnailPrompt: z.string().min(5),
   hooks: z.array(z.string().min(4)).min(3).max(6),
-  scenes: z.array(sceneSchema).min(3).max(6),
+  scenes: z.array(sceneSchema).min(3).max(12),
   seo: z.object({
     description: z.string().min(10),
     tags: z.array(z.string()).min(3).max(15),
@@ -79,6 +79,8 @@ export interface VideoScene {
   onScreenText: string;
   visualPrompt: string;
   imageUrl?: string;
+  audioUrl?: string;
+  audioDurationSec?: number;
 }
 
 export interface VideoPackResponse {
@@ -254,8 +256,8 @@ Return ONLY this exact JSON structure:
           model,
           system: systemPrompt,
           prompt: userPrompt,
-          maxOutputTokens: 2400,
-          abortSignal: AbortSignal.timeout(45_000),
+          maxOutputTokens: 4800,
+          abortSignal: AbortSignal.timeout(50_000),
         });
         if (res.text.trim()) {
           rawJsonText = res.text;

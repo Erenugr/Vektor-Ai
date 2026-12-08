@@ -25,17 +25,15 @@ Google Gemini, Groq Cloud, OpenRouter Free, Cloudflare Workers AI, Supabase ve U
 - **`/studio` Görsel Stüdyosu:** **FLUX.2 Klein 4B**, **FLUX.1 Schnell 12B**, **Leonardo Phoenix 1.0** (negatif prompt destekli), **Leonardo Lucid Origin**
 - 4 en-boy oranı (`1:1`, `16:9`, `9:16`, `4:3`), 7 stil ön ayarı, **Türkçe → AI Prompt Zenginleştirici** ve **IndexedDB** tam çözünürlüklü yerel galeri (favoriler, arama, lightbox, indirme)
 
-### Faz 4 — Upstash Redis Kota Koruması, Güvenlik & Vercel Yayını ✅
-- **Kayan Pencere (Sliding Window) Rate-Limit & Günlük Güvenlik Tavanı:**
-  - Sohbet (`/api/chat`): Misafir `15 istek / 10 dk` · Üye `30 istek / 10 dk` + mesaj adet/uzunluk ve gövde boyutu koruması
-  - Görsel Üretimi (`/api/images/generate`): Misafir `6 görsel / saat` · Üye `12 görsel / saat`
-  - Vercel güvenli proxy IP tespiti (`x-vercel-forwarded-for` / `x-real-ip` önceliği, sahte başlık koruması) ve günlük global kota tavanı (`DAILY_GLOBAL_CHAT_CAP`, `DAILY_GLOBAL_IMAGE_CAP`)
-  - İsteğe bağlı **Sadece Üyeler** modu (`REQUIRE_AUTH=true`)
-- **Sistem & Kota Paneli (`/status`):** Kişisel canlı kalan kotalar, Upstash Redis gecikmesi (`ms`) ve 6 servisin anlık sağlık durumu
+### Faz 4 — Upstash Redis Telemetri, Sınırsız Üretim & Vercel Yayını ✅
+- **Sınırsız Üretim Modu (Varsayılan):** `ENABLE_RATE_LIMITS=false` varsayılanıyla sohbet, FLUX görsel üretimi, Gemini Neural TTS seslendirme ve YouTube video üretiminde yapay kota sınırı yoktur; Upstash Redis canlı sağlık + günlük kullanım telemetrisini tutmaya devam eder.
+- **İsteğe Bağlı Kayan Pencere Koruması:** İstenirse `ENABLE_RATE_LIMITS=true` ile sohbet (`15/30 istek / 10 dk`), görsel (`6/12 görsel / saat`), günlük global tavan (`DAILY_GLOBAL_CHAT_CAP`, `DAILY_GLOBAL_IMAGE_CAP`) ve `REQUIRE_AUTH=true` devreye alınabilir.
+- **Sistem & Kota Paneli (`/status`):** Sınırsız üretim durumu, günlük kullanım sayacı, Upstash Redis gecikmesi (`ms`) ve 6 servisin anlık sağlık durumu
 - **Üretim Güvenliği & SEO:** HTTP güvenlik başlıkları (`next.config.ts`), EU Frankfurt (`fra1`) `vercel.json`, `robots.txt` ve dinamik OpenGraph sosyal paylaşım görseli (`/opengraph-image`)
 
-### YouTube Video Stüdyosu (`/youtube` — `youtube-agent-skill`) ✅
-- **Tek Tıkla Video Üretici (`9:16 Shorts` & `16:9 Yatay`):** Konudan 5 skorlu kanca, başlık/kapak analizi, sahne sahne senaryo, Cloudflare FLUX sahne görselleri + kapak ve tarayıcı içinde Ken Burns animasyonlu indirilebilir **`.webm` video + `.srt` altyazı + `.md` paket**
+### YouTube Video Stüdyosu (`/youtube` — `youtube-agent-skill` + Gemini Neural TTS) ✅
+- **Sınırsız Sesli Video Üretici (`9:16 Shorts` & `16:9 Yatay`):** 4–12 sahne başlangıç + **sınırsız sahne ekleme/sıralama/silme**, 5 skorlu kanca, başlık/kapak analizi, paralel Cloudflare FLUX sahne görselleri + **yazılı 1280×720 PNG kapak**
+- **Gerçek AI Seslendirme & Sesli Video İhracı:** **Google Gemini 2.5 Flash Neural TTS** (6 stüdyo anlatıcı sesi, otomatik süre senkronu) + prosedürel arka plan müziği veya özel MP3/WAV + 4 **karaoke kelime vurgulu altyazı teması** + 4 sahne geçişi + tek dosyada ses+müzik+video **`.mp4` / `.webm`**, `.srt` ve `.md` indirme + **IndexedDB Kayıtlı Projelerim**
 - **11 YouTube Agent Skill:** `/yt-script`, `/yt-package`, `/yt-shorts`, `/yt-plan`, `/yt-seo`, `/yt-chapters`, `/yt-edit`, `/yt-retention`, `/yt-viral`, `/yt-comment`, `/yt-audit` + kaydedilebilir **`voice.md`** kanal sesi profili
 - **Anlık Analiz Araçları (API Harcamaz):** 21 Kanca Formüllü Hook Skorlayıcı, Başlık+Kapak Linter (40 krk mobil / 60 krk masaüstü önizleme), SRT Kurgu (EDL) & Bölüm Çıkarıcı ve Retention CSV Analizörü
 

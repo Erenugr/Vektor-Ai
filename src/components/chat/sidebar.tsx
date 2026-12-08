@@ -36,7 +36,7 @@ interface SidebarProps {
   cloudSynced: boolean;
   mobileOpen: boolean;
   promptCount: number;
-  chatQuota: { remaining: number; limit: number } | null;
+  chatQuota: { remaining: number; limit: number; unlimited?: boolean } | null;
   onCloseMobile: () => void;
   onNewChat: () => void;
   onSelectChat: (id: string) => void;
@@ -369,8 +369,10 @@ export function Sidebar({
           </span>
           <span className="font-mono text-[10px] text-emerald-300">
             {chatQuota
-              ? `${chatQuota.remaining}/${chatQuota.limit} hak`
-              : "Redis"}
+              ? chatQuota.unlimited
+                ? "Sınırsız"
+                : `${chatQuota.remaining}/${chatQuota.limit} hak`
+              : "Sınırsız"}
           </span>
         </Link>
 

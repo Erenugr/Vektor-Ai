@@ -97,12 +97,17 @@ export function StatusDashboard() {
     };
   }, [fetchStatus]);
 
-  const chatPct = quota
-    ? Math.round((quota.chat.remaining / Math.max(1, quota.chat.limit)) * 100)
-    : 100;
-  const imagePct = quota
-    ? Math.round((quota.image.remaining / Math.max(1, quota.image.limit)) * 100)
-    : 100;
+  const isUnlimited = Boolean(quota?.unlimited);
+  const chatPct = isUnlimited
+    ? 100
+    : quota
+      ? Math.round((quota.chat.remaining / Math.max(1, quota.chat.limit)) * 100)
+      : 100;
+  const imagePct = isUnlimited
+    ? 100
+    : quota
+      ? Math.round((quota.image.remaining / Math.max(1, quota.image.limit)) * 100)
+      : 100;
 
   const services = health
     ? [
@@ -233,10 +238,14 @@ export function StatusDashboard() {
 
           {quota && (
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs text-sky-300">
-                {quota.tier === "user" ? "Üye Kotası (2x)" : "Misafir Kotası"}
+              <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3 py-1 font-mono text-xs text-emerald-300">
+                {quota.unlimited
+                  ? "Sınırsız Üretim Aktif"
+                  : quota.tier === "user"
+                    ? "Üye Kotası (2x)"
+                    : "Misafir Kotası"}
               </span>
-              {quota.tier === "guest" && (
+              {!quota.unlimited && quota.tier === "guest" && (
                 <Link
                   href="/auth"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
@@ -271,9 +280,13 @@ export function StatusDashboard() {
               <p className="font-mono text-2xl font-bold text-slate-50">
                 {loading
                   ? "—"
-                  : `${quota?.chat.remaining ?? 0} / ${quota?.chat.limit ?? 0}`}
+                  : isUnlimited
+                    ? "Sınırsız"
+                    : `${quota?.chat.remaining ?? 0} / ${quota?.chat.limit ?? 0}`}
               </p>
-              <span className="text-xs text-slate-400">kalan istek</span>
+              <span className="text-xs text-slate-400">
+                {isUnlimited ? "limit yok" : "kalan istek"}
+              </span>
             </div>
 
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#162138]">
@@ -291,9 +304,11 @@ export function StatusDashboard() {
             </div>
 
             <p className="mt-2.5 text-[11px] text-slate-400">
-              {quota
-                ? `Pencere yenileme: ${formatResetCountdown(quota.chat.reset)}`
-                : "Yükleniyor..."}
+              {isUnlimited
+                ? "Üretim sınırı kapalı — dilediğin kadar sohbet edebilirsin."
+                : quota
+                  ? `Pencere yenileme: ${formatResetCountdown(quota.chat.reset)}`
+                  : "Yükleniyor..."}
             </p>
           </div>
 
@@ -306,10 +321,10 @@ export function StatusDashboard() {
                   className="text-emerald-400"
                   aria-hidden="true"
                 />
-                <span>Görsel Üretim Kotası</span>
+                <span>Görsel &amp; Video Kotası</span>
               </span>
               <span className="font-mono text-[11px] text-slate-400">
-                {quota?.image.windowLabel ?? "1 saat"}
+                {quota?.image.windowLabel ?? "Sınırsız"}
               </span>
             </div>
 
@@ -317,9 +332,13 @@ export function StatusDashboard() {
               <p className="font-mono text-2xl font-bold text-slate-50">
                 {loading
                   ? "—"
-                  : `${quota?.image.remaining ?? 0} / ${quota?.image.limit ?? 0}`}
+                  : isUnlimited
+                    ? "Sınırsız"
+                    : `${quota?.image.remaining ?? 0} / ${quota?.image.limit ?? 0}`}
               </p>
-              <span className="text-xs text-slate-400">kalan görsel</span>
+              <span className="text-xs text-slate-400">
+                {isUnlimited ? "limit yok" : "kalan görsel"}
+              </span>
             </div>
 
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#162138]">
@@ -337,9 +356,11 @@ export function StatusDashboard() {
             </div>
 
             <p className="mt-2.5 text-[11px] text-slate-400">
-              {quota
-                ? `Pencere yenileme: ${formatResetCountdown(quota.image.reset)}`
-                : "Yükleniyor..."}
+              {isUnlimited
+                ? "Görsel, sahne ve seslendirme üretiminde kota sınırı kapalı."
+                : quota
+                  ? `Pencere yenileme: ${formatResetCountdown(quota.image.reset)}`
+                  : "Yükleniyor..."}
             </p>
           </div>
 

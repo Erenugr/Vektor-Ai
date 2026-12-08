@@ -117,6 +117,7 @@ export function ImageStudio() {
   const [imageQuota, setImageQuota] = useState<{
     remaining: number;
     limit: number;
+    unlimited?: boolean;
   } | null>(null);
 
   const selectedModel = getImageModelConfig(modelId);
@@ -133,13 +134,21 @@ export function ImageStudio() {
     });
     fetch("/api/quota", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { image?: { remaining: number; limit: number } } | null) => {
-        if (cancelled || !data?.image) return;
-        setImageQuota({
-          remaining: data.image.remaining,
-          limit: data.image.limit,
-        });
-      })
+      .then(
+        (
+          data: {
+            unlimited?: boolean;
+            image?: { remaining: number; limit: number };
+          } | null
+        ) => {
+          if (cancelled || !data?.image) return;
+          setImageQuota({
+            remaining: data.image.remaining,
+            limit: data.image.limit,
+            unlimited: Boolean(data.unlimited),
+          });
+        }
+      )
       .catch(() => null);
     return () => {
       cancelled = true;
@@ -233,10 +242,11 @@ export function ImageStudio() {
         }
 
         if (data.quota) {
-          setImageQuota({
-            remaining: data.quota.remaining,
-            limit: data.quota.limit,
-          });
+          setImageQuota((prev) => ({
+            remaining: data.quota!.remaining,
+            limit: data.quota!.limit,
+            unlimited: data.quota!.limit === 0 || prev?.unlimited,
+          }));
         }
 
         await saveGalleryImage(data);
@@ -346,8 +356,10 @@ export function ImageStudio() {
             <ShieldCheck size={13} aria-hidden="true" />
             <span>
               {imageQuota
-                ? `${imageQuota.remaining}/${imageQuota.limit} hak`
-                : "Kota"}
+                ? imageQuota.unlimited || imageQuota.limit === 0
+                  ? "Sınırsız"
+                  : `${imageQuota.remaining}/${imageQuota.limit} hak`
+                : "Sınırsız"}
             </span>
           </Link>
           <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">

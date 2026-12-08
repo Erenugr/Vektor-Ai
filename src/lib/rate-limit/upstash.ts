@@ -6,6 +6,7 @@ export type RateLimitTier = "user" | "guest";
 
 export interface RateLimitResult {
   allowed: boolean;
+  unlimited: boolean;
   limit: number;
   remaining: number;
   reset: number;
@@ -26,6 +27,7 @@ export interface QuotaBucket {
 export interface QuotaSnapshot {
   tier: RateLimitTier;
   enforced: boolean;
+  unlimited: boolean;
   requireAuth: boolean;
   redis: {
     configured: boolean;
@@ -43,12 +45,12 @@ export interface QuotaSnapshot {
 
 const LIMITS = {
   chat: {
-    user: { count: 30, window: "10 m" as const, label: "10 dk" },
-    guest: { count: 15, window: "10 m" as const, label: "10 dk" },
+    user: { count: 120, window: "10 m" as const, label: "10 dk" },
+    guest: { count: 60, window: "10 m" as const, label: "10 dk" },
   },
   image: {
-    user: { count: 12, window: "60 m" as const, label: "1 saat" },
-    guest: { count: 6, window: "60 m" as const, label: "1 saat" },
+    user: { count: 60, window: "60 m" as const, label: "1 saat" },
+    guest: { count: 30, window: "60 m" as const, label: "1 saat" },
   },
 };
 
@@ -59,8 +61,16 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
 
 function getGlobalDailyCap(scope: RateLimitScope): number {
   return scope === "chat"
-    ? parsePositiveInt(process.env.DAILY_GLOBAL_CHAT_CAP, 2000)
-    : parsePositiveInt(process.env.DAILY_GLOBAL_IMAGE_CAP, 80);
+    ? parsePositiveInt(process.env.DAILY_GLOBAL_CHAT_CAP, 10000)
+    : parsePositiveInt(process.env.DAILY_GLOBAL_IMAGE_CAP, 1000);
+}
+
+/**
+ * Unlimited generation by default. Set ENABLE_RATE_LIMITS=true in env
+ * if you ever want to re-enable strict Upstash sliding-window caps.
+ */
+export function isRateLimitingEnabled(): boolean {
+  return process.env.ENABLE_RATE_LIMITS?.trim().toLowerCase() === "true";
 }
 
 export function isAuthRequired(): boolean {
@@ -144,12 +154,6 @@ function getLimiters() {
   return cachedLimiters;
 }
 
-/**
- * Extract client IP safely without trusting spoofable headers.
- * On Vercel, x-vercel-forwarded-for and x-real-ip are set by Vercel Edge
- * and cannot be forged by external clients. cf-connecting-ip is only trusted
- * when TRUST_CLOUDFLARE_PROXY=true is explicitly set.
- */
 export function extractClientIp(request: Request): string {
   const vercelIp = request.headers.get("x-vercel-forwarded-for")?.trim();
   if (vercelIp) {
@@ -206,19 +210,36 @@ export async function enforceRateLimit(
 ): Promise<RateLimitResult> {
   const { identifier, tier } = resolveRequestIdentity(request, userId);
   const spec = LIMITS[scope][tier];
+
+  // Production limit removed by default (unlimited mode)
+  if (!isRateLimitingEnabled()) {
+    return {
+      allowed: true,
+      unlimited: true,
+      limit: 0,
+      remaining: 999_999,
+      reset: Date.now() + 3_600_000,
+      retryAfterSeconds: 0,
+      enforced: false,
+      tier,
+      windowLabel: "Sınırsız",
+    };
+  }
+
   const redis = getRedis();
   const limiters = getLimiters();
 
   if (!redis || !limiters) {
     return {
       allowed: true,
-      limit: spec.count,
-      remaining: spec.count,
+      unlimited: true,
+      limit: 0,
+      remaining: 999_999,
       reset: Date.now() + 60_000,
       retryAfterSeconds: 0,
       enforced: false,
       tier,
-      windowLabel: spec.label,
+      windowLabel: "Sınırsız",
     };
   }
 
@@ -232,7 +253,6 @@ export async function enforceRateLimit(
         : limiters.imageGuest;
 
   try {
-    // 1. Protect free-tier APIs with a global daily safety cap across all IPs
     const globalCap = getGlobalDailyCap(scope);
     const today = getTodayUtcDate();
     const globalCount = Number(
@@ -243,6 +263,7 @@ export async function enforceRateLimit(
       const retrySec = secondsUntilNextUtcDay();
       return {
         allowed: false,
+        unlimited: false,
         limit: spec.count,
         remaining: 0,
         reset: Date.now() + retrySec * 1000,
@@ -254,7 +275,6 @@ export async function enforceRateLimit(
       };
     }
 
-    // 2. Per-user / per-IP sliding-window limit
     const res = await limiter.limit(identifier);
     const retryAfterSeconds = res.success
       ? 0
@@ -262,6 +282,7 @@ export async function enforceRateLimit(
 
     return {
       allowed: res.success,
+      unlimited: false,
       limit: res.limit,
       remaining: Math.max(0, res.remaining),
       reset: res.reset,
@@ -274,13 +295,14 @@ export async function enforceRateLimit(
   } catch {
     return {
       allowed: true,
-      limit: spec.count,
-      remaining: spec.count,
+      unlimited: true,
+      limit: 0,
+      remaining: 999_999,
       reset: Date.now() + 60_000,
       retryAfterSeconds: 0,
       enforced: false,
       tier,
-      windowLabel: spec.label,
+      windowLabel: "Sınırsız",
     };
   }
 }
@@ -288,7 +310,15 @@ export async function enforceRateLimit(
 export function buildRateLimitHeaders(
   result: RateLimitResult
 ): Record<string, string> {
+  if (result.unlimited) {
+    return {
+      "X-RateLimit-Mode": "unlimited",
+      "X-RateLimit-Tier": result.tier,
+    };
+  }
+
   const headers: Record<string, string> = {
+    "X-RateLimit-Mode": "enforced",
     "X-RateLimit-Limit": String(result.limit),
     "X-RateLimit-Remaining": String(result.remaining),
     "X-RateLimit-Reset": String(result.reset),
@@ -356,6 +386,7 @@ export async function getQuotaSnapshot(
 ): Promise<QuotaSnapshot> {
   const { identifier, tier } = resolveRequestIdentity(request, userId);
   const today = getTodayUtcDate();
+  const unlimited = !isRateLimitingEnabled();
   const chatSpec = LIMITS.chat[tier];
   const imageSpec = LIMITS.image[tier];
 
@@ -366,19 +397,20 @@ export async function getQuotaSnapshot(
     return {
       tier,
       enforced: false,
+      unlimited: true,
       requireAuth: isAuthRequired(),
       redis: { configured: false, connected: false, latencyMs: null },
       chat: {
-        limit: chatSpec.count,
-        remaining: chatSpec.count,
-        reset: Date.now() + 600_000,
-        windowLabel: chatSpec.label,
+        limit: 0,
+        remaining: 999_999,
+        reset: Date.now() + 3_600_000,
+        windowLabel: "Sınırsız",
       },
       image: {
-        limit: imageSpec.count,
-        remaining: imageSpec.count,
+        limit: 0,
+        remaining: 999_999,
         reset: Date.now() + 3_600_000,
-        windowLabel: imageSpec.label,
+        windowLabel: "Sınırsız",
       },
       todayStats: {
         date: today,
@@ -388,12 +420,53 @@ export async function getQuotaSnapshot(
     };
   }
 
-  const chatLimiter = tier === "user" ? limiters.chatUser : limiters.chatGuest;
-  const imageLimiter =
-    tier === "user" ? limiters.imageUser : limiters.imageGuest;
-
   try {
     const pingStart = Date.now();
+
+    if (unlimited) {
+      const [pingRes, counts] = await Promise.all([
+        redis.ping(),
+        redis.mget<(number | null)[]>(
+          `vektor:usage:${today}:${identifier}:chat`,
+          `vektor:usage:${today}:${identifier}:image`
+        ),
+      ]);
+      const latencyMs = Date.now() - pingStart;
+
+      return {
+        tier,
+        enforced: false,
+        unlimited: true,
+        requireAuth: isAuthRequired(),
+        redis: {
+          configured: true,
+          connected: pingRes === "PONG",
+          latencyMs,
+        },
+        chat: {
+          limit: 0,
+          remaining: 999_999,
+          reset: Date.now() + 3_600_000,
+          windowLabel: "Sınırsız",
+        },
+        image: {
+          limit: 0,
+          remaining: 999_999,
+          reset: Date.now() + 3_600_000,
+          windowLabel: "Sınırsız",
+        },
+        todayStats: {
+          date: today,
+          userChatCount: Number(counts?.[0] ?? 0),
+          userImageCount: Number(counts?.[1] ?? 0),
+        },
+      };
+    }
+
+    const chatLimiter = tier === "user" ? limiters.chatUser : limiters.chatGuest;
+    const imageLimiter =
+      tier === "user" ? limiters.imageUser : limiters.imageGuest;
+
     const [pingRes, chatRem, imageRem, counts] = await Promise.all([
       redis.ping(),
       chatLimiter.getRemaining(identifier),
@@ -408,6 +481,7 @@ export async function getQuotaSnapshot(
     return {
       tier,
       enforced: true,
+      unlimited: false,
       requireAuth: isAuthRequired(),
       redis: {
         configured: true,
@@ -436,19 +510,20 @@ export async function getQuotaSnapshot(
     return {
       tier,
       enforced: false,
+      unlimited,
       requireAuth: isAuthRequired(),
       redis: { configured: true, connected: false, latencyMs: null },
       chat: {
-        limit: chatSpec.count,
-        remaining: chatSpec.count,
+        limit: unlimited ? 0 : chatSpec.count,
+        remaining: unlimited ? 999_999 : chatSpec.count,
         reset: Date.now() + 600_000,
-        windowLabel: chatSpec.label,
+        windowLabel: unlimited ? "Sınırsız" : chatSpec.label,
       },
       image: {
-        limit: imageSpec.count,
-        remaining: imageSpec.count,
+        limit: unlimited ? 0 : imageSpec.count,
+        remaining: unlimited ? 999_999 : imageSpec.count,
         reset: Date.now() + 3_600_000,
-        windowLabel: imageSpec.label,
+        windowLabel: unlimited ? "Sınırsız" : imageSpec.label,
       },
       todayStats: {
         date: today,
