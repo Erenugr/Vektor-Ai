@@ -70,6 +70,7 @@ export async function GET() {
         exportConversation: true,
         editAndBranchMessage: true,
         imageStudio: cloudflareConfigured,
+        youtubeStudio: true,
         rateLimitProtection: upstash.connected,
       },
       providers,

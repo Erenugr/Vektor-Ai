@@ -34,6 +34,11 @@ Google Gemini, Groq Cloud, OpenRouter Free, Cloudflare Workers AI, Supabase ve U
 - **Sistem & Kota Paneli (`/status`):** Kişisel canlı kalan kotalar, Upstash Redis gecikmesi (`ms`) ve 6 servisin anlık sağlık durumu
 - **Üretim Güvenliği & SEO:** HTTP güvenlik başlıkları (`next.config.ts`), EU Frankfurt (`fra1`) `vercel.json`, `robots.txt` ve dinamik OpenGraph sosyal paylaşım görseli (`/opengraph-image`)
 
+### YouTube Video Stüdyosu (`/youtube` — `youtube-agent-skill`) ✅
+- **Tek Tıkla Video Üretici (`9:16 Shorts` & `16:9 Yatay`):** Konudan 5 skorlu kanca, başlık/kapak analizi, sahne sahne senaryo, Cloudflare FLUX sahne görselleri + kapak ve tarayıcı içinde Ken Burns animasyonlu indirilebilir **`.webm` video + `.srt` altyazı + `.md` paket**
+- **11 YouTube Agent Skill:** `/yt-script`, `/yt-package`, `/yt-shorts`, `/yt-plan`, `/yt-seo`, `/yt-chapters`, `/yt-edit`, `/yt-retention`, `/yt-viral`, `/yt-comment`, `/yt-audit` + kaydedilebilir **`voice.md`** kanal sesi profili
+- **Anlık Analiz Araçları (API Harcamaz):** 21 Kanca Formüllü Hook Skorlayıcı, Başlık+Kapak Linter (40 krk mobil / 60 krk masaüstü önizleme), SRT Kurgu (EDL) & Bölüm Çıkarıcı ve Retention CSV Analizörü
+
 ---
 
 ## Yerel Çalıştırma

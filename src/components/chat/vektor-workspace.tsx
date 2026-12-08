@@ -1077,6 +1077,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         onOpenSystemPrompt={() => setSystemPromptOpen(true)}
         onOpenPromptLibrary={() => setPromptLibraryOpen(true)}
         onOpenImageStudio={() => router.push("/studio")}
+        onOpenYouTubeStudio={() => router.push("/youtube")}
         onOpenStatus={() => router.push("/status")}
         onExportMarkdown={handleExportMarkdown}
         onExportJson={handleExportJson}

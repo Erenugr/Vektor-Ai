@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkle,
+  VideoCamera,
 } from "@phosphor-icons/react";
 import { AI_MODELS, PROVIDER_META } from "@/lib/ai/models";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ interface CommandPaletteProps {
   onOpenSystemPrompt: () => void;
   onOpenPromptLibrary: () => void;
   onOpenImageStudio: () => void;
+  onOpenYouTubeStudio: () => void;
   onOpenStatus: () => void;
   onExportMarkdown: () => void;
   onExportJson: () => void;
@@ -58,6 +60,7 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
     onOpenSystemPrompt,
     onOpenPromptLibrary,
     onOpenImageStudio,
+    onOpenYouTubeStudio,
     onOpenStatus,
     onExportMarkdown,
     onExportJson,
@@ -84,6 +87,15 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
         badge: "Stüdyo",
         keywords: "gorsel studyo image flux cloudflare resim ciz",
         onSelect: onOpenImageStudio,
+      },
+      {
+        id: "act-youtube",
+        group: "Hızlı Aksiyonlar",
+        label: "YouTube Video Stüdyosunu Aç (/youtube)",
+        sublabel: "YouTube Agent Skill: senaryo, 21 kanca, FLUX görsel & WebM video",
+        badge: "Video",
+        keywords: "youtube video shorts senaryo kanca hook skill webm",
+        onSelect: onOpenYouTubeStudio,
       },
       {
         id: "act-status",
@@ -171,6 +183,7 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
     hasMessages,
     onNewChat,
     onOpenImageStudio,
+    onOpenYouTubeStudio,
     onOpenStatus,
     onOpenPromptLibrary,
     onOpenSystemPrompt,
@@ -235,6 +248,11 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
     if (item.id === "act-studio") {
       return (
         <ImageSquare size={15} className="text-emerald-400" aria-hidden="true" />
+      );
+    }
+    if (item.id === "act-youtube") {
+      return (
+        <VideoCamera size={15} className="text-rose-400" aria-hidden="true" />
       );
     }
     if (item.id === "act-status") {
@@ -396,6 +414,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       onOpenSystemPrompt={props.onOpenSystemPrompt}
       onOpenPromptLibrary={props.onOpenPromptLibrary}
       onOpenImageStudio={props.onOpenImageStudio}
+      onOpenYouTubeStudio={props.onOpenYouTubeStudio}
       onOpenStatus={props.onOpenStatus}
       onExportMarkdown={props.onExportMarkdown}
       onExportJson={props.onExportJson}

@@ -8,6 +8,12 @@
     },
     "src/app/api/images/generate/route.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/youtube/video-pack/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/youtube/skill/route.ts": {
+      "maxDuration": 60
     }
   }
 }

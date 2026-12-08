@@ -17,6 +17,7 @@ import {
   SignOut,
   Trash,
   UserCircle,
+  VideoCamera,
   X,
 } from "@phosphor-icons/react";
 import { VektorLogo } from "@/components/brand/vektor-logo";
@@ -164,6 +165,24 @@ export function Sidebar({
           </span>
           <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
             FLUX
+          </span>
+        </Link>
+
+        <Link
+          href="/youtube"
+          onClick={onCloseMobile}
+          className="flex w-full items-center justify-between rounded-xl border border-[#1e2c48] bg-[#10182b] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-rose-500/45 hover:bg-[#152038] hover:text-white"
+        >
+          <span className="flex items-center gap-2">
+            <VideoCamera
+              size={15}
+              className="text-rose-400"
+              aria-hidden="true"
+            />
+            <span>YouTube Stüdyosu</span>
+          </span>
+          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+            VIDEO
           </span>
         </Link>
 

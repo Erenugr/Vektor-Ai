@@ -18,6 +18,7 @@ import {
   Sparkle,
   SpinnerGap,
   Trash,
+  VideoCamera,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -331,6 +332,13 @@ export function ImageStudio() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/youtube"
+            className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-2.5 py-1 text-xs font-medium text-rose-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 sm:inline-flex"
+          >
+            <VideoCamera size={14} aria-hidden="true" />
+            <span>YouTube</span>
+          </Link>
           <Link
             href="/status"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-2.5 py-1 font-mono text-[11px] text-emerald-300 transition-colors hover:border-emerald-500/45 hover:text-emerald-200"

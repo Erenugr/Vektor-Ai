@@ -15,6 +15,7 @@ import {
   RocketLaunch,
   ShieldCheck,
   SignIn,
+  VideoCamera,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { VektorLogo } from "@/components/brand/vektor-logo";
@@ -186,6 +187,14 @@ export function StatusDashboard() {
           >
             <ImageSquare size={14} aria-hidden="true" />
             <span>Görsel Stüdyosu</span>
+          </Link>
+
+          <Link
+            href="/youtube"
+            className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 sm:inline-flex"
+          >
+            <VideoCamera size={14} aria-hidden="true" />
+            <span>YouTube Stüdyosu</span>
           </Link>
 
           <button
