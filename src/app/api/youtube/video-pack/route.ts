@@ -49,26 +49,24 @@ const requestSchema = z.object({
   modelId: z.string().max(120).optional(),
 });
 
-const sceneSchema = z.object({
-  beat: z.string().min(1),
-  durationSec: z.number().min(3).max(30),
-  narration: z.string().min(1),
-  onScreenText: z.string().min(1),
-  visualPrompt: z.string().min(5),
-});
-
-const rawPackSchema = z.object({
-  title: z.string().min(3),
-  thumbnailText: z.string().min(1),
-  thumbnailPrompt: z.string().min(5),
-  hooks: z.array(z.string().min(4)).min(3).max(6),
-  scenes: z.array(sceneSchema).min(3).max(12),
-  seo: z.object({
-    description: z.string().min(10),
-    tags: z.array(z.string()).min(3).max(15),
-    targetQueries: z.array(z.string()).min(1).max(5),
-  }),
-});
+interface NormalizedRawPack {
+  title: string;
+  thumbnailText: string;
+  thumbnailPrompt: string;
+  hooks: string[];
+  scenes: Array<{
+    beat: string;
+    durationSec: number;
+    narration: string;
+    onScreenText: string;
+    visualPrompt: string;
+  }>;
+  seo: {
+    description: string;
+    tags: string[];
+    targetQueries: string[];
+  };
+}
 
 export interface VideoScene {
   id: string;
@@ -107,23 +105,265 @@ export interface VideoPackResponse {
   createdAt: string;
 }
 
+function stripTrailingCommas(jsonText: string): string {
+  return jsonText.replace(/,\s*([}\]])/g, "$1");
+}
+
+function tryParseJsonCandidate(candidate: string): unknown | null {
+  const trimmed = candidate.trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    try {
+      return JSON.parse(stripTrailingCommas(trimmed));
+    } catch {
+      return null;
+    }
+  }
+}
+
 function extractJsonObject(raw: string): unknown {
-  const cleaned = raw
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
+  // Remove any reasoning <think>...</think> blocks before parsing JSON
+  const withoutThink = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<thinking>[\s\S]*?<\/thinking>/gi, "")
     .trim();
 
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const first = cleaned.indexOf("{");
-    const last = cleaned.lastIndexOf("}");
-    if (first !== -1 && last > first) {
-      return JSON.parse(cleaned.slice(first, last + 1));
+  // 1. Check fenced ```json ... ``` blocks first
+  const fenceMatch = withoutThink.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch?.[1]) {
+    const parsedFence = tryParseJsonCandidate(fenceMatch[1]);
+    if (parsedFence && typeof parsedFence === "object") {
+      return parsedFence;
     }
-    throw new Error("Model geçerli JSON üretemedi.");
   }
+
+  // 2. Direct parse
+  const direct = tryParseJsonCandidate(withoutThink);
+  if (direct && typeof direct === "object") {
+    return direct;
+  }
+
+  // 3. Substring from outermost { ... }
+  const first = withoutThink.indexOf("{");
+  const last = withoutThink.lastIndexOf("}");
+  if (first !== -1 && last > first) {
+    const sliced = tryParseJsonCandidate(withoutThink.slice(first, last + 1));
+    if (sliced && typeof sliced === "object") {
+      return sliced;
+    }
+  }
+
+  throw new Error("Model geçerli JSON üretemedi.");
+}
+
+function pickString(
+  obj: Record<string, unknown>,
+  keys: string[],
+  fallback = ""
+): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string" && val.trim()) {
+      return val.trim();
+    }
+  }
+  return fallback;
+}
+
+function coerceDuration(val: unknown, fallback = 6): number {
+  if (typeof val === "number" && Number.isFinite(val)) {
+    return Math.max(4, Math.min(20, Math.round(val)));
+  }
+  if (typeof val === "string") {
+    const match = val.match(/\d+(\.\d+)?/);
+    if (match) {
+      const n = Number(match[0]);
+      if (Number.isFinite(n)) {
+        return Math.max(4, Math.min(20, Math.round(n)));
+      }
+    }
+  }
+  return fallback;
+}
+
+function coerceStringArray(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return val
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const rec = item as Record<string, unknown>;
+          return pickString(rec, [
+            "hook",
+            "text",
+            "line",
+            "content",
+            "title",
+            "query",
+            "tag",
+          ]);
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }
+  if (typeof val === "string" && val.trim()) {
+    return val
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeRawPack(
+  raw: unknown,
+  opts: {
+    topic: string;
+    format: "shorts" | "landscape";
+    styleSuffix: string;
+    sceneCount: number;
+  }
+): NormalizedRawPack | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+
+  const rawScenes = Array.isArray(obj.scenes)
+    ? obj.scenes
+    : Array.isArray(obj.script)
+      ? obj.script
+      : Array.isArray(obj.segments)
+        ? obj.segments
+        : [];
+
+  const defaultDur = opts.format === "shorts" ? 6 : 8;
+  const scenes: NormalizedRawPack["scenes"] = [];
+
+  for (let i = 0; i < rawScenes.length && scenes.length < opts.sceneCount; i++) {
+    const entry = rawScenes[i];
+    if (!entry || typeof entry !== "object") continue;
+    const rec = entry as Record<string, unknown>;
+
+    const narration = pickString(rec, [
+      "narration",
+      "voiceover",
+      "voice_over",
+      "script",
+      "text",
+      "spokenText",
+      "spoken_text",
+      "dialog",
+    ]);
+    const onScreenText = pickString(
+      rec,
+      [
+        "onScreenText",
+        "on_screen_text",
+        "caption",
+        "subtitle",
+        "screenText",
+        "screen_text",
+        "overlay",
+      ],
+      narration
+        ? narration.split(/\s+/).slice(0, 5).join(" ")
+        : ""
+    );
+
+    if (!narration && !onScreenText) continue;
+
+    const beat = pickString(
+      rec,
+      ["beat", "label", "stage", "section", "title", "name"],
+      i === 0 ? "Kanca" : `Sahne ${scenes.length + 1}`
+    );
+
+    const visualPrompt = pickString(
+      rec,
+      [
+        "visualPrompt",
+        "visual_prompt",
+        "imagePrompt",
+        "image_prompt",
+        "prompt",
+        "visual",
+        "broll",
+      ],
+      `Cinematic high-detail visual depicting ${opts.topic}, dramatic lighting, no text${opts.styleSuffix ? `, ${opts.styleSuffix}` : ""}`
+    );
+
+    const durationSec = coerceDuration(
+      rec.durationSec ?? rec.duration_sec ?? rec.duration ?? rec.seconds,
+      defaultDur
+    );
+
+    scenes.push({
+      beat,
+      durationSec,
+      narration: narration || onScreenText,
+      onScreenText: onScreenText || narration.split(/\s+/).slice(0, 5).join(" "),
+      visualPrompt,
+    });
+  }
+
+  if (scenes.length < 2) {
+    return null;
+  }
+
+  const title = pickString(
+    obj,
+    ["title", "videoTitle", "video_title"],
+    opts.topic.slice(0, 56)
+  );
+  const thumbnailText = pickString(
+    obj,
+    ["thumbnailText", "thumbnail_text", "thumbText", "thumb_text", "coverText"],
+    title.split(/\s+/).slice(0, 3).join(" ").toUpperCase()
+  );
+  const thumbnailPrompt = pickString(
+    obj,
+    ["thumbnailPrompt", "thumbnail_prompt", "thumbPrompt", "coverPrompt"],
+    scenes[0].visualPrompt
+  );
+
+  let hooks = coerceStringArray(obj.hooks ?? obj.openingHooks ?? obj.opening_hooks)
+    .filter((h) => h.length >= 4)
+    .slice(0, 6);
+
+  if (hooks.length === 0) {
+    hooks = [scenes[0].narration];
+  }
+
+  const seoObj =
+    obj.seo && typeof obj.seo === "object"
+      ? (obj.seo as Record<string, unknown>)
+      : {};
+
+  const description = pickString(
+    seoObj,
+    ["description", "summary"],
+    pickString(obj, ["description"], `${title} — ${scenes[0].narration}`)
+  );
+
+  const tags = coerceStringArray(seoObj.tags ?? obj.tags).slice(0, 15);
+  const targetQueries = coerceStringArray(
+    seoObj.targetQueries ?? seoObj.target_queries ?? obj.targetQueries
+  ).slice(0, 5);
+
+  return {
+    title,
+    thumbnailText,
+    thumbnailPrompt,
+    hooks,
+    scenes,
+    seo: {
+      description,
+      tags: tags.length > 0 ? tags : [opts.topic.slice(0, 32), "video", "vektor"],
+      targetQueries: targetQueries.length > 0 ? targetQueries : [title],
+    },
+  };
 }
 
 export async function POST(request: Request) {
@@ -240,12 +480,13 @@ Return ONLY this exact JSON structure:
 
     const preferredModels = [
       modelId,
-      isProviderConfigured("groq") ? "groq-qwen3.8-27b" : null,
       isProviderConfigured("google") ? "gemini-3.1-flash-lite" : null,
+      isProviderConfigured("groq") ? "groq-qwen3.8-27b" : null,
+      isProviderConfigured("groq") ? "groq-gpt-oss-120b" : null,
       isProviderConfigured("openrouter") ? "or-nemotron-3.5-lightning" : null,
     ].filter((m): m is string => Boolean(m));
 
-    let rawJsonText = "";
+    let pack: NormalizedRawPack | null = null;
     let usedModelName = "";
     let lastError: unknown = null;
 
@@ -256,40 +497,47 @@ Return ONLY this exact JSON structure:
           model,
           system: systemPrompt,
           prompt: userPrompt,
-          maxOutputTokens: 4800,
-          abortSignal: AbortSignal.timeout(50_000),
+          temperature: 0.65,
+          maxOutputTokens: 8192,
+          abortSignal: AbortSignal.timeout(22_000),
         });
-        if (res.text.trim()) {
-          rawJsonText = res.text;
+        const text = res.text.trim();
+        if (!text) continue;
+
+        const parsedJson = extractJsonObject(text);
+        const normalized = normalizeRawPack(parsedJson, {
+          topic,
+          format,
+          styleSuffix: style.promptSuffix,
+          sceneCount,
+        });
+
+        if (normalized) {
+          pack = normalized;
           usedModelName = config.name;
           break;
         }
+        lastError = new Error("Model eksik sahne formatı döndürdü.");
       } catch (err) {
         lastError = err;
       }
     }
 
-    if (!rawJsonText) {
-      return NextResponse.json(
-        { error: formatProviderErrorTR(lastError ?? new Error("Video paketi üretilemedi.")) },
-        { status: 502, headers: rateHeaders }
-      );
-    }
-
-    const parsedJson = extractJsonObject(rawJsonText);
-    const validated = rawPackSchema.safeParse(parsedJson);
-
-    if (!validated.success) {
+    if (!pack) {
       return NextResponse.json(
         {
           error:
-            "AI yanıtı beklenen sahne formatına uymadı. Lütfen tekrar dene.",
+            lastError instanceof Error &&
+            (lastError.message.includes("JSON") ||
+              lastError.message.includes("sahne"))
+              ? "Video senaryosu oluşturulamadı. Lütfen tekrar dene veya konuyu biraz daha netleştir."
+              : formatProviderErrorTR(
+                  lastError ?? new Error("Video paketi üretilemedi.")
+                ),
         },
         { status: 502, headers: rateHeaders }
       );
     }
-
-    const pack = validated.data;
 
     // Score hooks with hookscore.ts & lint title/thumb with title.ts
     const scoredHooks = pack.hooks
