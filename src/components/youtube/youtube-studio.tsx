@@ -289,6 +289,7 @@ export function YouTubeStudio() {
       body: JSON.stringify({
         text,
         voice: voiceId,
+        language: pack?.language ?? language,
       }),
     });
     if (!res.ok) {
