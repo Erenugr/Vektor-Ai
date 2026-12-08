@@ -38,7 +38,7 @@ export const BUILTIN_PROMPTS: PromptTemplate[] = [
     category: "Sistem",
     recommendedModelId: "or-nemotron-ultra-550b",
     content:
-      "Aşağıdaki ihtiyaç için Supabase / PostgreSQL uyumlu üretim kalitesinde SQL şeması oluştur. İlişkileri, indeksleri, `updated_at` tetikleyicisini ve sıkı Row Level Security (RLS) politikalarını ekle:\n\nGereksinim:\n",
+      "Aşağıdaki ihtiyaç için PostgreSQL uyumlu üretim kalitesinde SQL şeması oluştur. İlişkileri, indeksleri, `updated_at` tetikleyicisini ve sıkı Row Level Security (RLS) politikalarını ekle:\n\nGereksinim:\n",
   },
   {
     id: "builtin-tests",

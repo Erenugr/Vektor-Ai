@@ -107,10 +107,10 @@ export function ModelSelector({
         >
           <div className="border-b border-[#1c2842] bg-[#0b1120] px-4 py-2.5">
             <p className="text-xs font-semibold text-slate-200">
-              Çoklu Sağlayıcı Model Seçimi
+              Vektor AI Model Ailesi
             </p>
             <p className="text-[11px] text-slate-400">
-              Sohbet sırasında istediğin zaman sağlayıcı değiştirebilirsin.
+              Sohbet sırasında istediğin zaman Vektor modelini değiştirebilirsin.
             </p>
           </div>
 

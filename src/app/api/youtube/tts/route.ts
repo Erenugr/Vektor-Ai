@@ -11,12 +11,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const maxDuration = 60;
 
 export const TTS_VOICES = [
-  { id: "Kore", label: "Kore", style: "Net & Profesyonel (Kadın)" },
-  { id: "Puck", label: "Puck", style: "Enerjik & Akıcı (Erkek)" },
-  { id: "Charon", label: "Charon", style: "Derin Belgesel (Erkek)" },
-  { id: "Aoede", label: "Aoede", style: "Sıcak Hikâye Anlatıcı (Kadın)" },
-  { id: "Fenrir", label: "Fenrir", style: "Güçlü & Dinamik (Erkek)" },
-  { id: "Zephyr", label: "Zephyr", style: "Modern & Hızlı (Kadın)" },
+  { id: "Kore", label: "Vektor Aria", style: "Net & Profesyonel (Kadın)" },
+  { id: "Puck", label: "Vektor Atlas", style: "Enerjik & Akıcı (Erkek)" },
+  { id: "Charon", label: "Vektor Bariton", style: "Derin Belgesel (Erkek)" },
+  { id: "Aoede", label: "Vektor Mira", style: "Sıcak Hikâye Anlatıcı (Kadın)" },
+  { id: "Fenrir", label: "Vektor Titan", style: "Güçlü & Dinamik (Erkek)" },
+  { id: "Zephyr", label: "Vektor Nova", style: "Modern & Hızlı (Kadın)" },
 ] as const;
 
 const VOICE_IDS = TTS_VOICES.map((v) => v.id) as [string, ...string[]];
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GOOGLE_GENERATIVE_AI_API_KEY tanımlı değil." },
+        { error: "Vektor Voice servisi şu an yapılandırılmamış." },
         { status: 503 }
       );
     }
@@ -151,18 +151,17 @@ export async function POST(request: Request) {
     } | null;
 
     if (!cfRes.ok) {
-      const msg = data?.error?.message ?? `HTTP ${cfRes.status}`;
       if (cfRes.status === 429) {
         return NextResponse.json(
           {
             error:
-              "Google TTS servisi şu an geçici olarak yoğun. Birkaç saniye sonra tekrar dene.",
+              "Vektor Voice servisi şu an geçici olarak yoğun. Birkaç saniye sonra tekrar dene.",
           },
           { status: 429, headers: rateHeaders }
         );
       }
       return NextResponse.json(
-        { error: `Seslendirme üretilemedi: ${msg}` },
+        { error: "Seslendirme üretilemedi. Lütfen birkaç saniye sonra tekrar dene." },
         { status: 502, headers: rateHeaders }
       );
     }

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ImageStudio } from "@/components/studio/image-studio";
 
 export const metadata: Metadata = {
-  title: "Görsel Stüdyosu — Vektor AI",
+  title: "Vektor Vision",
   description:
-    "Cloudflare Workers AI (FLUX.2, FLUX.1, Leonardo Phoenix & Lucid Origin) ile ücretsiz yapay zekâ görsel üretim stüdyosu.",
+    "Vektor Vision Flash, Vision Pro, Vision Studio ve Vision Art modelleriyle yüksek çözünürlüklü yapay zekâ görsel üretim stüdyosu.",
 };
 
 export default function StudioPage() {

@@ -81,16 +81,16 @@ export function formatProviderErrorTR(error: unknown): string {
   const lower = message.toLowerCase();
 
   if (lower.includes("429") || lower.includes("rate limit") || lower.includes("quota")) {
-    return "Bu ücretsiz model şu an geçici olarak yoğun (kota/rate limit). Üst menüden başka bir model seçip tekrar deneyebilirsin.";
+    return "Seçili Vektor AI modeli şu an geçici olarak yoğun. Üst menüden başka bir Vektor modeli seçip tekrar deneyebilirsin.";
   }
 
   if (lower.includes("401") || lower.includes("403") || lower.includes("api key")) {
-    return "Sağlayıcı API anahtarı doğrulanamadı. Lütfen .env.local ayarlarını kontrol et.";
+    return "Vektor AI sunucu kimlik doğrulaması başarısız oldu. Lütfen sistem yapılandırmasını kontrol et.";
   }
 
   if (lower.includes("timeout") || lower.includes("abort")) {
-    return "Model yanıt süresi aşıldı. Tekrar deneyebilir veya daha hızlı bir Groq/Gemini modeline geçebilirsin.";
+    return "Model yanıt süresi aşıldı. Tekrar deneyebilir veya Vektor Flash / Vektor Pulse modeline geçebilirsin.";
   }
 
-  return `Yanıt üretilirken bir hata oluştu: ${message}`;
+  return "Yanıt üretilirken geçici bir sunucu hatası oluştu. Lütfen tekrar dene veya başka bir Vektor modeli seç.";
 }

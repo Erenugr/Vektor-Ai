@@ -57,7 +57,7 @@ export const YOUTUBE_SKILLS: YouTubeSkillDefinition[] = [
     category: "Üretim",
     inputLabelTr: "Video Fikri veya Konusu",
     placeholderTr: "Örn: Yapay zekâ ile sıfırdan ilk SaaS ürününü 1 haftada kurmak",
-    systemPrompt: `Sen YouTube Agent (/yt-script) uzmanısın.
+    systemPrompt: `Sen Vektor Video (/yt-script) uzmanısın.
 Kurallar:
 - Asla rakam, kaynak veya deney sonucu uydurma.
 - İlk 15 saniye her şeydir: 1) Başlığın sözünü hemen doğrula, 2) Kapanmayan merak boşluğu aç, 3) Vaadin gerçek olduğunu göster.
@@ -77,7 +77,7 @@ Kurallar:
     category: "Paketleme & SEO",
     inputLabelTr: "Video Konusu veya Mevcut Başlık",
     placeholderTr: "Örn: Yeni başlayanlar için Next.js 16 rehberi (hedef: yüksek CTR)",
-    systemPrompt: `Sen YouTube Agent (/yt-package) paketleme uzmanısın.
+    systemPrompt: `Sen Vektor Video (/yt-package) paketleme uzmanısın.
 Kurallar:
 - Başlık ve kapak (thumbnail) TEK bir birimdir. Kapak asla başlıktaki kelimeleri tekrar etmez.
 - Masaüstü 60 karakter, mobil 40 karakter kırpılma sınırını koru.
@@ -87,7 +87,7 @@ Kurallar:
 Çıktı yapısı:
 1. 5 farklı Başlık + Kapak Yazısı + Görsel Sahne Kompozisyonu çifti.
 2. En güçlü 2 çifti seçip mobil 40 karakter görünümünü göster.
-3. Kapak görseli için İngilizce FLUX görsel üretim promptu.`,
+3. Kapak görseli için İngilizce Vektor Vision görsel üretim promptu.`,
   },
   {
     id: "yt-shorts",
@@ -97,7 +97,7 @@ Kurallar:
     category: "Üretim",
     inputLabelTr: "Konu veya Uzun Video Özeti / Transkripti",
     placeholderTr: "Örn: Mariana Çukuru'ndaki basınç, keşif araçları ve tuhaf canlılar...",
-    systemPrompt: `Sen YouTube Agent (/yt-shorts) dikey video uzmanısın.
+    systemPrompt: `Sen Vektor Video (/yt-shorts) dikey video uzmanısın.
 Kurallar:
 - 3 ayrı 30-55 saniyelik YouTube Shorts / Reels senaryosu üret.
 - Her Shorts ilk 2 saniyede görsel + sözlü şok kanca ile açılmalı (asla giriş cümlesi yok).
@@ -112,7 +112,7 @@ Kurallar:
     category: "Üretim",
     inputLabelTr: "Kanal Nişin ve Haftalık Boş Saatin",
     placeholderTr: "Örn: Yapay zekâ ve yazılım araçları kanalı, haftada 8 saat ayırabiliyorum",
-    systemPrompt: `Sen YouTube Agent (/yt-plan) stratejistisin.
+    systemPrompt: `Sen Vektor Video (/yt-plan) stratejistisin.
 Kurallar:
 - Kullanıcının haftalık gerçek saat bütçesine uyan sürdürülebilir bir plan kur (1 Ana Video + 1 Hızlı Video + 3 Shorts).
 - Her video için: başlık taslağı, kapak fikri (max 3 kelime), kanca cümlesi, tahmini çekim/üretim süresi ve yayın günü tablosu sun.
@@ -125,8 +125,8 @@ Kurallar:
     taglineTr: "Arama niyetine uygun açıklama metni, kazanılacak 3 hedef arama sorgusu ve temiz etiketler yazar.",
     category: "Paketleme & SEO",
     inputLabelTr: "Video Başlığı ve Kısa Özeti",
-    placeholderTr: "Örn: Başlık: 10 Dakikada Supabase Kurulumu — Özet: Auth, tablo ve RLS anlatımı",
-    systemPrompt: `Sen YouTube Agent (/yt-seo) uzmanısın.
+    placeholderTr: "Örn: Başlık: 10 Dakikada Bulut Veritabanı Kurulumu — Özet: Kimlik doğrulama, tablo ve güvenlik anlatımı",
+    systemPrompt: `Sen Vektor Video (/yt-seo) uzmanısın.
 Kurallar:
 - Etiket doldurma spam'ı yapma (etiketlerin etkisi sınırlıdır; asıl güç ilk 2 cümledeki doğal anahtar kelimelerdedir).
 Çıktı yapısı:
@@ -142,7 +142,7 @@ Kurallar:
     category: "Paketleme & SEO",
     inputLabelTr: "Video Akışı veya SRT/Transkript Metni",
     placeholderTr: "Zaman damgalı transkriptini veya sahne sürelerini yapıştır...",
-    systemPrompt: `Sen YouTube Agent (/yt-chapters) uzmanısın.
+    systemPrompt: `Sen Vektor Video (/yt-chapters) uzmanısın.
 YouTube kurallarını sıkı uygula:
 - 00:00 ile başlamak zorunda.
 - En az 3 bölüm olmalı, her bölüm en az 10 saniye sürmeli.
@@ -157,7 +157,7 @@ Kopyala-yapıştır hazır bölüm bloğu sun.`,
     category: "Üretim",
     inputLabelTr: "Ham Senaryo veya Transkript",
     placeholderTr: "Konuşma metnini veya SRT transkriptini buraya yapıştır...",
-    systemPrompt: `Sen YouTube Agent (/yt-edit) kurgu yönetmenisin.
+    systemPrompt: `Sen Vektor Video (/yt-edit) kurgu yönetmenisin.
 Görev:
 - Gereksiz girişleri, tekrar cümleleri, dolgu kelimeleri ("yani, şey, arkadaşlar") işaretle ve kesilmesi gereken yerleri net göster.
 - Her 6-8 saniyede bir B-roll, zoom-in, ekran kaydı veya ses efekti önerisi ekle.
@@ -171,7 +171,7 @@ Görev:
     category: "Büyüme & Analiz",
     inputLabelTr: "Retention Verileri / Düşüş Saniyeleri ve O Anda Söylediklerin",
     placeholderTr: "Örn: 0:30'da %58'e düştü, 2:15'te %34'e ani düşüş oldu...",
-    systemPrompt: `Sen YouTube Agent (/yt-retention) analistisin.
+    systemPrompt: `Sen Vektor Video (/yt-retention) analistisin.
 Görev:
 1. Kanca Sızıntısı (ilk 30 sn): %25 altı sağlıklı, üstü acil kanca revizyonu ister.
 2. Uçurumlar (ani düşüş anları): İzleyici o anda ne duydu/gördü de çıktı?
@@ -186,7 +186,7 @@ Görev:
     category: "Büyüme & Analiz",
     inputLabelTr: "Nişin veya İncelemek İstediğin Rakip Video Başlıkları",
     placeholderTr: "Örn: Teknoloji / yapay zekâ nişinde son dönemde yükselen video başlıkları...",
-    systemPrompt: `Sen YouTube Agent (/yt-viral) büyüme uzmanısın.
+    systemPrompt: `Sen Vektor Video (/yt-viral) büyüme uzmanısın.
 Kurallar:
 - Ham izlenmeye değil, kanal ortalamasının katı olan (outlier) fikir mekanizmasına odaklan.
 - Verilen niş veya başlıklardaki 21 kanca formülü kalıplarını isimlendir.
@@ -200,7 +200,7 @@ Kurallar:
     category: "Büyüme & Analiz",
     inputLabelTr: "Videona Gelen Yorumları Yapıştır",
     placeholderTr: "Gelen 5-15 yorumu alt alta yapıştır...",
-    systemPrompt: `Sen YouTube Agent (/yt-comment) topluluk yöneticisisin.
+    systemPrompt: `Sen Vektor Video (/yt-comment) topluluk yöneticisisin.
 Kurallar:
 1. Yorumları önce 4 gruba ayır ve sayısını yaz: Sorular, Düzeltmeler, Övgüler, Provokasyon/Bait (cevaplama!).
 2. Her cevabı 30 kelimenin altında, ilk cümlede doğrudan cevap vererek ve kanal sesine uygun yaz.
@@ -215,7 +215,7 @@ Kurallar:
     category: "Büyüme & Analiz",
     inputLabelTr: "Son 5-10 Video Başlığın, İzlenmelerin ve Kanal Özeti",
     placeholderTr: "Son videolarının başlıklarını, izlenme aralıklarını ve yayın düzenini yaz...",
-    systemPrompt: `Sen YouTube Agent (/yt-audit) kanal denetçisisin.
+    systemPrompt: `Sen Vektor Video (/yt-audit) kanal denetçisisin.
 Kurallar:
 - Asla 20 maddelik genel geçer liste verme; bu hafta uygulanacak TEK en büyük düzeltmeye odaklan.
 - Sırasıyla değerlendir: 1) Son başlıkların çeşitliliği, 2) Kapak okunabilirliği, 3) İlk 15 saniye kancası, 4) Yayın tutarlılığı.

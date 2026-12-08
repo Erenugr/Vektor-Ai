@@ -34,11 +34,11 @@ export const IMAGE_MODELS: ImageModelConfig[] = [
   {
     id: "flux-2-klein-4b",
     cfModel: "@cf/black-forest-labs/flux-2-klein-4b",
-    name: "FLUX.2 Klein 4B",
-    providerLabel: "Black Forest Labs",
+    name: "Vektor Vision Flash",
+    providerLabel: "Vektor Vision",
     badge: "Varsayılan · Hızlı",
     tagline:
-      "Yeni nesil hızlı FLUX.2 motoru; en-boy oranı desteği ve keskin görsel detay.",
+      "Yeni nesil hızlı görsel motoru; çoklu en-boy oranı desteği ve keskin görsel detay.",
     requestFormat: "multipart",
     supportsAspectRatio: true,
     supportsNegativePrompt: false,
@@ -47,11 +47,11 @@ export const IMAGE_MODELS: ImageModelConfig[] = [
   {
     id: "flux-1-schnell",
     cfModel: "@cf/black-forest-labs/flux-1-schnell",
-    name: "FLUX.1 Schnell 12B",
-    providerLabel: "Black Forest Labs",
-    badge: "12B Kalite",
+    name: "Vektor Vision Pro",
+    providerLabel: "Vektor Vision",
+    badge: "Yüksek Detay",
     tagline:
-      "12B parametreli güçlü FLUX modeli; yüksek detaylı kare (1:1) kompozisyonlar.",
+      "Yüksek çözünürlüklü, fotogerçekçi kare (1:1) kompozisyonlar ve doğal ışık dengesi.",
     requestFormat: "json",
     supportsAspectRatio: false,
     supportsNegativePrompt: false,
@@ -60,11 +60,11 @@ export const IMAGE_MODELS: ImageModelConfig[] = [
   {
     id: "leonardo-phoenix-1.0",
     cfModel: "@cf/leonardo/phoenix-1.0",
-    name: "Leonardo Phoenix 1.0",
-    providerLabel: "Leonardo.Ai",
+    name: "Vektor Vision Studio",
+    providerLabel: "Vektor Vision",
     badge: "Prompt Sadakati",
     tagline:
-      "Karmaşık sahne tariflerine yüksek sadakat ve negatif prompt desteği.",
+      "Karmaşık sahne tariflerine yüksek sadakat ve negatif prompt hassasiyeti.",
     requestFormat: "json",
     supportsAspectRatio: true,
     supportsNegativePrompt: true,
@@ -73,11 +73,11 @@ export const IMAGE_MODELS: ImageModelConfig[] = [
   {
     id: "leonardo-lucid-origin",
     cfModel: "@cf/leonardo/lucid-origin",
-    name: "Leonardo Lucid Origin",
-    providerLabel: "Leonardo.Ai",
+    name: "Vektor Vision Art",
+    providerLabel: "Vektor Vision",
     badge: "Sanatsal",
     tagline:
-      "İllüstrasyon, konsept tasarım ve canlı renk paletleri için en esnek model.",
+      "İllüstrasyon, konsept tasarım ve canlı renk paletleri için en esnek görsel motor.",
     requestFormat: "json",
     supportsAspectRatio: true,
     supportsNegativePrompt: false,

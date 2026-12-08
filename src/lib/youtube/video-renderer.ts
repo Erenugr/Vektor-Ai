@@ -935,7 +935,7 @@ export function buildVideoPackMarkdown(pack: VideoPackResponse): string {
       `### Sahne ${s.index} — ${s.beat} (${s.durationSec} sn)`,
       `- **Ekran Yazısı:** ${s.onScreenText}`,
       `- **Seslendirme:** ${s.narration}`,
-      `- **Görsel Prompt (FLUX):** \`${s.visualPrompt}\``,
+      `- **Görsel Prompt (Vektor Vision):** \`${s.visualPrompt}\``,
       "",
     ]),
     "## Bölümler (Chapters)",

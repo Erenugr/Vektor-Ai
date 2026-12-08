@@ -36,15 +36,15 @@ interface StarterPrompt {
 const STARTER_PROMPTS: StarterPrompt[] = [
   {
     title: "Next.js & TypeScript Kodu",
-    subtitle: "OpenRouter 550B veya Gemini ile temiz mimari",
+    subtitle: "Vektor Codex ile temiz ve ölçeklenebilir mimari",
     prompt:
-      "Next.js App Router için rate-limit korumalı, Zod doğrulamalı temiz bir API route örneği yazar mısın?",
+      "Next.js App Router için hız sınırlamalı, Zod doğrulamalı temiz bir API route örneği yazar mısın?",
     recommendedModelId: "or-nemotron-ultra-550b",
     icon: "code",
   },
   {
     title: "Ultra Hızlı Teknik Özet",
-    subtitle: "Groq Cloud ile milisaniyeler içinde yanıt",
+    subtitle: "Vektor Pulse ile milisaniyeler içinde yanıt",
     prompt:
       "PostgreSQL'de Row Level Security (RLS) nasıl çalışır? Gerçek bir multi-tenant uygulama için 5 maddede özetle.",
     recommendedModelId: "groq-qwen3.8-27b",
@@ -52,7 +52,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
   },
   {
     title: "Ürün & Büyüme Stratejisi",
-    subtitle: "Gemini 3.1 ile kapsamlı Türkçe analiz",
+    subtitle: "Vektor Flash ile kapsamlı Türkçe analiz",
     prompt:
       "Türkiye pazarında bir yapay zekâ SaaS ürünü için ilk 1000 kullanıcıyı kazanma stratejisini haftalık plan halinde çıkar.",
     recommendedModelId: "gemini-3.1-flash-lite",
@@ -60,7 +60,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
   },
   {
     title: "Karmaşık Hata Ayıklama",
-    subtitle: "Derin akıl yürütme ve kök neden tespiti",
+    subtitle: "Vektor Pro ile derin akıl yürütme ve kök neden tespiti",
     prompt:
       "React 19 uygulamasında streaming yanıt gelirken oluşan gereksiz re-render ve scroll atlama sorunlarını nasıl çözerim?",
     recommendedModelId: "gemini-3-flash-preview",
@@ -231,8 +231,8 @@ export function MessageList({
               Vektor AI Çalışma Alanı
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-              Google Gemini, Groq Cloud ve OpenRouter ücretsiz modellerini tek
-              sohbette birleştir. Görsel/PDF/kod yükle,{" "}
+              Vektor Core, Vektor Turbo ve Vektor Apex dil modellerini tek
+              sohbette kullan. Görsel/PDF/kod yükle,{" "}
               <code className="rounded bg-[#131d33] px-1.5 py-0.5 font-mono text-xs text-sky-300">
                 /
               </code>{" "}

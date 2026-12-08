@@ -333,10 +333,7 @@ export function ImageStudio() {
           <div className="flex items-center gap-2">
             <VektorLogo size={26} />
             <span className="text-sm font-semibold tracking-tight text-slate-50">
-              Görsel Stüdyosu
-            </span>
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
-              BETA
+              Vektor Vision
             </span>
           </div>
         </div>
@@ -347,7 +344,7 @@ export function ImageStudio() {
             className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-2.5 py-1 text-xs font-medium text-rose-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 sm:inline-flex"
           >
             <VideoCamera size={14} aria-hidden="true" />
-            <span>YouTube</span>
+            <span>Vektor Video</span>
           </Link>
           <Link
             href="/status"
@@ -364,7 +361,7 @@ export function ImageStudio() {
           </Link>
           <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Cloudflare Workers AI
+            Vektor Vision Motoru
           </span>
           <span className="rounded-lg border border-[#1f2d4a] bg-[#11192b] px-2.5 py-1 font-mono text-[11px] text-slate-300">
             {gallery.length} görsel
@@ -462,7 +459,7 @@ export function ImageStudio() {
                 </p>
                 {!selectedModel.supportsAspectRatio && (
                   <span className="text-[10px] text-amber-300">
-                    FLUX.1 Schnell sabit 1:1 üretir
+                    Vektor Vision Pro sabit 1:1 üretir
                   </span>
                 )}
               </div>
@@ -638,7 +635,7 @@ export function ImageStudio() {
                   {selectedModel.name} görselini işliyor...
                 </p>
                 <p className="mt-1 max-w-md text-xs text-slate-400">
-                  Cloudflare Workers AI üzerinde yüksek kaliteli çıktı
+                  Vektor Vision motoru üzerinde yüksek kaliteli çıktı
                   oluşturuluyor ({elapsedSec.toFixed(1)} sn).
                 </p>
               </div>
@@ -659,7 +656,7 @@ export function ImageStudio() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md border border-sky-500/30 bg-sky-500/12 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-300">
-                        {activeImage.modelName}
+                        {getImageModelConfig(activeImage.modelId).name}
                       </span>
                       <span className="rounded-md border border-[#243557] bg-[#11192c] px-2 py-0.5 font-mono text-[11px] text-slate-300">
                         {activeImage.aspectRatio}
@@ -776,13 +773,12 @@ export function ImageStudio() {
                   <ImageSquare size={28} aria-hidden="true" />
                 </div>
                 <h1 className="text-xl font-semibold text-slate-100">
-                  Vektor Görsel Stüdyosu
+                  Vektor Vision Stüdyosu
                 </h1>
                 <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-400">
-                  Cloudflare Workers AI (FLUX.2, FLUX.1, Leonardo Phoenix &amp;
-                  Lucid Origin) ile saniyeler içinde ücretsiz yüksek çözünürlüklü
-                  görseller üret. Tüm görsellerin tarayıcı galerisinde güvenle
-                  saklanır.
+                  Vektor Vision Flash, Vision Pro, Vision Studio ve Vision Art
+                  modelleriyle saniyeler içinde yüksek çözünürlüklü görseller
+                  üret. Tüm görsellerin tarayıcı galerisinde güvenle saklanır.
                 </p>
 
                 <div className="mt-6 grid w-full max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -902,7 +898,7 @@ export function ImageStudio() {
                             {item.prompt}
                           </p>
                           <p className="mt-0.5 font-mono text-[10px] text-slate-500">
-                            {item.modelName}
+                            {getImageModelConfig(item.modelId).name}
                           </p>
                         </div>
                       </button>

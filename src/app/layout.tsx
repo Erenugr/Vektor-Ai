@@ -36,34 +36,36 @@ export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   applicationName: "Vektor AI",
   title: {
-    default: "Vektor AI — Çok Modelli Yapay Zekâ Çalışma Alanı",
+    default: "Vektor AI — Yapay Zekâ Çalışma Alanı",
     template: "%s · Vektor AI",
   },
   description:
-    "Google Gemini, Groq Cloud, OpenRouter ücretsiz modelleri ve Cloudflare FLUX Görsel Stüdyosu'nu tek arayüzde buluşturan hızlı yapay zekâ çalışma alanı.",
+    "Vektor Flash, Vektor Codex, Vektor Vision ve Vektor Video modellerini tek hızlı çalışma alanında buluşturan yeni nesil yapay zekâ platformu.",
   keywords: [
     "Vektor AI",
+    "Vektor Flash",
+    "Vektor Codex",
+    "Vektor Vision",
+    "Vektor Video",
+    "Vektor Voice",
     "yapay zeka",
-    "Gemini",
-    "Groq",
-    "OpenRouter",
-    "FLUX",
     "AI sohbet",
     "görsel üretim",
+    "video üretim",
   ],
   openGraph: {
     type: "website",
     locale: "tr_TR",
     siteName: "Vektor AI",
-    title: "Vektor AI — Çok Modelli Yapay Zekâ Çalışma Alanı",
+    title: "Vektor AI — Yapay Zekâ Çalışma Alanı",
     description:
-      "Google Gemini, Groq Cloud, OpenRouter ve Cloudflare FLUX Görsel Stüdyosu tek hızlı arayüzde.",
+      "Vektor Flash, Vektor Codex, Vektor Vision ve Vektor Video tek hızlı arayüzde.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vektor AI — Çok Modelli Yapay Zekâ Çalışma Alanı",
+    title: "Vektor AI — Yapay Zekâ Çalışma Alanı",
     description:
-      "Çok modelli AI sohbet, multimodal dosya/görsel analizi ve FLUX Görsel Stüdyosu.",
+      "Vektor AI dil modelleri, çok modlu belge analizi, Vektor Vision ve Vektor Video Stüdyosu.",
   },
 };
 

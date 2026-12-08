@@ -112,32 +112,32 @@ export function StatusDashboard() {
   const services = health
     ? [
         {
-          name: "Google Gemini (AI Studio)",
-          role: "Genel sohbet, görsel & PDF analizi",
+          name: "Vektor Core Motoru",
+          role: "Vektor Flash & Vektor Pro — çok modlu sohbet, görsel/PDF analizi ve Vektor Voice",
           ok: health.providers.google,
-          detail: health.providers.google ? "Yapılandırıldı" : "Eksik",
+          detail: health.providers.google ? "Aktif" : "Eksik",
         },
         {
-          name: "Groq Cloud",
-          role: "Ultra düşük gecikmeli sohbet ve prompt zenginleştirme",
+          name: "Vektor Turbo Motoru",
+          role: "Vektor Pulse, Vektor Prime & Vektor Air — ultra düşük gecikmeli yanıtlar",
           ok: health.providers.groq,
-          detail: health.providers.groq ? "Yapılandırıldı" : "Eksik",
+          detail: health.providers.groq ? "Aktif" : "Eksik",
         },
         {
-          name: "OpenRouter Free",
-          role: "Ücretsiz (:free) kodlama ve 550B akıl yürütme",
+          name: "Vektor Apex Motoru",
+          role: "Vektor Codex, Vektor Ultra & Vektor Spark — ileri kodlama ve derin mantık",
           ok: health.providers.openrouter,
-          detail: health.providers.openrouter ? "Yapılandırıldı" : "Eksik",
+          detail: health.providers.openrouter ? "Aktif" : "Eksik",
         },
         {
-          name: "Cloudflare Workers AI",
-          role: "Ücretsiz görsel üretimi (FLUX.2, FLUX.1, Leonardo)",
+          name: "Vektor Vision Motoru",
+          role: "Vision Flash, Vision Pro, Vision Studio & Vision Art görsel üretimi",
           ok: health.cloudflare.configured,
           detail: health.cloudflare.configured ? "Aktif" : "Eksik",
         },
         {
-          name: "Upstash Redis",
-          role: "Kayan pencere rate-limit ve günlük kullanım sayaçları",
+          name: "Vektor Telemetri & Önbellek",
+          role: "Anlık sistem gecikme ölçümü ve günlük kullanım sayaçları",
           ok: health.upstash.connected,
           detail: health.upstash.connected
             ? `Bağlı · ${health.upstash.latencyMs ?? 0} ms`
@@ -146,15 +146,15 @@ export function StatusDashboard() {
               : "Eksik",
         },
         {
-          name: "Supabase Auth & PostgreSQL",
-          role: "Kullanıcı girişi ve RLS korumalı bulut sohbet geçmişi",
+          name: "Vektor Bulut Depolama",
+          role: "Üye hesapları ve satır düzeyi korumalı bulut sohbet geçmişi",
           ok: health.supabase.configured && health.supabase.schemaReady,
           warn: health.supabase.configured && !health.supabase.schemaReady,
           detail: !health.supabase.configured
             ? "Eksik"
             : health.supabase.schemaReady
-              ? "Bulut Şeması Aktif"
-              : "Auth Aktif · SQL Şeması Bekliyor",
+              ? "Bulut Aktif"
+              : "Kimlik Aktif · Şema Bekliyor",
         },
       ]
     : [];
@@ -191,7 +191,7 @@ export function StatusDashboard() {
             className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-500/45 hover:text-emerald-200 sm:inline-flex"
           >
             <ImageSquare size={14} aria-hidden="true" />
-            <span>Görsel Stüdyosu</span>
+            <span>Vektor Vision</span>
           </Link>
 
           <Link
@@ -199,7 +199,7 @@ export function StatusDashboard() {
             className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 sm:inline-flex"
           >
             <VideoCamera size={14} aria-hidden="true" />
-            <span>YouTube Stüdyosu</span>
+            <span>Vektor Video</span>
           </Link>
 
           <button
@@ -227,11 +227,11 @@ export function StatusDashboard() {
             </div>
             <div>
               <h1 className="text-lg font-semibold text-slate-50">
-                Upstash Redis Kota Koruması &amp; Sistem Sağlığı
+                Vektor AI Sistem Durumu &amp; Canlı Telemetri
               </h1>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-                Tüm yapay zekâ ve görsel üretim uç noktaları kayan pencere
-                (sliding window) hız sınırı ile korunur.
+                Tüm Vektor dil, görsel, ses ve video motorlarının canlı sağlık
+                durumu ve üretim telemetrisi.
               </p>
             </div>
           </div>
@@ -373,8 +373,8 @@ export function StatusDashboard() {
               </span>
               <span className="font-mono text-[11px] text-emerald-300">
                 {quota?.redis.connected
-                  ? `Redis ${quota.redis.latencyMs ?? 0} ms`
-                  : "Redis Bekleniyor"}
+                  ? `Telemetri ${quota.redis.latencyMs ?? 0} ms`
+                  : "Telemetri Bekleniyor"}
               </span>
             </div>
 
@@ -411,7 +411,7 @@ export function StatusDashboard() {
               <span>Bağlı Servisler &amp; Altyapı Sağlığı</span>
             </h2>
             <span className="font-mono text-[11px] text-slate-400">
-              6 Entegrasyon
+              6 Vektor Servisi
             </span>
           </div>
 
@@ -459,13 +459,9 @@ export function StatusDashboard() {
                 aria-hidden="true"
               />
               <span>
-                <strong>Supabase Bulut Kaydı İçin Tek Adım:</strong> Supabase
-                Dashboard → SQL Editor ekranında projedeki{" "}
-                <code className="rounded bg-amber-950/70 px-1.5 py-0.5 font-mono text-[11px]">
-                  supabase/schema.sql
-                </code>{" "}
-                dosyasını çalıştırdığında bulut sohbet senkronizasyonu otomatik
-                aktif olur.
+                <strong>Vektor Bulut Kaydı Bekleniyor:</strong> Bulut veritabanı
+                şeması hazır olduğunda sohbet senkronizasyonu otomatik aktif
+                olur.
               </span>
             </div>
           )}
@@ -510,11 +506,11 @@ export function StatusDashboard() {
             <div className="rounded-xl border border-[#1c2842] bg-[#0a101f] p-3">
               <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
                 <CheckCircle size={15} aria-hidden="true" />
-                <span>RLS &amp; Kayan Pencere Kotası</span>
+                <span>İzole Veri &amp; Canlı İzleme</span>
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                Sohbet verileri satır düzeyi yetkiyle izole edilir, API uçları
-                Upstash ile korunur.
+                Sohbet verileri satır düzeyi yetkiyle izole edilir, tüm Vektor
+                uç noktaları anlık izlenir.
               </p>
             </div>
           </div>

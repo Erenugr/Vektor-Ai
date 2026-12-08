@@ -234,7 +234,7 @@ export function YouTubeAnalyzersPanel() {
               21 Kanıtlanmış Kanca Formülü (Tıkla &amp; Dene)
             </h3>
             <p className="mb-3 text-xs text-slate-400">
-              youtube-agent-skill kütüphanesindeki tüm formüller:
+              Vektor Video kütüphanesindeki tüm kanıtlanmış kanca formülleri:
             </p>
             <div className="flex-1 space-y-2 overflow-y-auto pr-1">
               {HOOK_FORMULAS.map((f) => (

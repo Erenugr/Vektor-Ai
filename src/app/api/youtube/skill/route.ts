@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
     if (isAuthRequired() && !authUserId) {
       return Response.json(
-        { error: "YouTube Agent araçlarını kullanmak için lütfen giriş yap." },
+        { error: "Vektor Video araçlarını kullanmak için lütfen giriş yap." },
         { status: 401 }
       );
     }

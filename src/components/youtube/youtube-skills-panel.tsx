@@ -122,7 +122,7 @@ export function YouTubeSkillsPanel({
       <div className="space-y-2 lg:col-span-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            11 YouTube Agent Skill
+            11 Vektor Video Becerisi
           </h2>
           <button
             type="button"
@@ -135,7 +135,7 @@ export function YouTubeSkillsPanel({
             )}
           >
             <MicrophoneStage size={13} aria-hidden="true" />
-            <span>voice.md Profili</span>
+            <span>Kanal Sesi Profili</span>
           </button>
         </div>
 
@@ -308,7 +308,7 @@ export function YouTubeSkillsPanel({
             <MarkdownRenderer content={output} />
           ) : (
             <div className="py-12 text-center text-xs text-slate-500">
-              Sol listeden bir YouTube Agent skill seçip konunu yazarak hemen
+              Sol listeden bir Vektor Video becerisi seçip konunu yazarak hemen
               çalıştırabilirsin.
             </div>
           )}

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { StatusDashboard } from "@/components/status/status-dashboard";
 
 export const metadata: Metadata = {
-  title: "Sistem & Kota Durumu — Vektor AI",
+  title: "Sistem Durumu",
   description:
-    "Upstash Redis canlı kota takibi, sağlayıcı sağlık kontrolleri ve Vercel yayın durumu.",
+    "Vektor AI motorları canlı sağlık durumu, gecikme ölçümü ve günlük kullanım telemetrisi.",
 };
 
 export default function StatusPage() {

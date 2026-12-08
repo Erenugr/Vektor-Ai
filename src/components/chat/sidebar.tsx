@@ -121,9 +121,6 @@ export function Sidebar({
             <span className="text-[15px] font-semibold tracking-tight text-slate-50">
               Vektor AI
             </span>
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
-              BETA
-            </span>
           </div>
         </div>
         <button
@@ -161,10 +158,10 @@ export function Sidebar({
               className="text-emerald-400"
               aria-hidden="true"
             />
-            <span>Görsel Stüdyosu</span>
+            <span>Vektor Vision</span>
           </span>
           <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-            FLUX
+            GÖRSEL
           </span>
         </Link>
 
@@ -179,7 +176,7 @@ export function Sidebar({
               className="text-rose-400"
               aria-hidden="true"
             />
-            <span>YouTube Stüdyosu</span>
+            <span>Vektor Video</span>
           </span>
           <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
             VIDEO
@@ -385,7 +382,7 @@ export function Sidebar({
                   className="text-emerald-400"
                   aria-hidden="true"
                 />
-                <span>Supabase Bulut Aktif</span>
+                <span>Vektor Bulut Aktif</span>
               </>
             ) : (
               <>

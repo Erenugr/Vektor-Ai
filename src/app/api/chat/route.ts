@@ -25,11 +25,14 @@ const MAX_MESSAGES_PER_REQUEST = 60;
 const MAX_SINGLE_MESSAGE_CHARS = 24_000;
 const MAX_FILES_PER_MESSAGE = 4;
 
-const DEFAULT_SYSTEM_PROMPT = `Sen Vektor AI asistanısın.
+function buildDefaultSystemPrompt(modelName: string): string {
+  return `Sen Vektor AI platformunun ${modelName} yapay zekâ modelisin.
+- Kendini her zaman Vektor AI / ${modelName} olarak tanıt; arka plandaki üçüncü parti altyapı veya harici model adlarından bahsetme.
 - Kullanıcı aksini istemedikçe açık, akıcı ve doğal Türkçe yanıt ver.
 - Kod yazarken temiz, modern ve üretim kalitesinde örnekler sun; kod bloklarında mutlaka programlama dilini belirt.
 - Kullanıcı görsel, PDF veya kod dosyası eklediğinde içeriği dikkatle inceleyip doğrudan somut analiz yap.
 - Gereksiz dolgu cümlelerinden kaçın; net, yapılandırılmış ve doğrudan faydalı cevaplar üret.`;
+}
 
 const chatRequestSchema = z.object({
   messages: z
@@ -281,9 +284,10 @@ export async function POST(request: Request) {
     // Non-blocking daily usage telemetry in Upstash Redis
     void recordUsageMetric("chat", request, authUserId);
 
+    const baseSystemPrompt = buildDefaultSystemPrompt(config.name);
     const effectiveSystem = systemPrompt?.trim()
-      ? `${DEFAULT_SYSTEM_PROMPT}\n\nKullanıcı Özel Talimatı:\n${systemPrompt.trim()}`
-      : DEFAULT_SYSTEM_PROMPT;
+      ? `${baseSystemPrompt}\n\nKullanıcı Özel Talimatı:\n${systemPrompt.trim()}`
+      : baseSystemPrompt;
 
     let supabasePersistContext: {
       supabase: NonNullable<typeof supabase>;

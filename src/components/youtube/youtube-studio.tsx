@@ -63,13 +63,28 @@ import { cn, createClientId } from "@/lib/utils";
 
 type StudioTab = "creator" | "skills" | "tools";
 
+function normalizePackModelLabel(name?: string): string {
+  if (!name) return "Vektor AI";
+  if (name.startsWith("Vektor ")) return name;
+  const lower = name.toLowerCase();
+  if (lower.includes("flash-lite")) return "Vektor Flash";
+  if (lower.includes("gemini")) return "Vektor Pro";
+  if (lower.includes("qwen")) return "Vektor Pulse";
+  if (lower.includes("120b")) return "Vektor Prime";
+  if (lower.includes("20b")) return "Vektor Air";
+  if (lower.includes("550b")) return "Vektor Codex";
+  if (lower.includes("lightning")) return "Vektor Ultra";
+  if (lower.includes("flint")) return "Vektor Spark";
+  return "Vektor AI";
+}
+
 const NARRATOR_VOICES = [
-  { id: "Kore", label: "Kore — Net & Profesyonel (Kadın)" },
-  { id: "Puck", label: "Puck — Enerjik & Akıcı (Erkek)" },
-  { id: "Charon", label: "Charon — Derin Belgesel (Erkek)" },
-  { id: "Aoede", label: "Aoede — Sıcak Hikâye (Kadın)" },
-  { id: "Fenrir", label: "Fenrir — Güçlü & Dinamik (Erkek)" },
-  { id: "Zephyr", label: "Zephyr — Modern & Hızlı (Kadın)" },
+  { id: "Kore", label: "Vektor Aria — Net & Profesyonel (Kadın)" },
+  { id: "Puck", label: "Vektor Atlas — Enerjik & Akıcı (Erkek)" },
+  { id: "Charon", label: "Vektor Bariton — Derin Belgesel (Erkek)" },
+  { id: "Aoede", label: "Vektor Mira — Sıcak Hikâye (Kadın)" },
+  { id: "Fenrir", label: "Vektor Titan — Güçlü & Dinamik (Erkek)" },
+  { id: "Zephyr", label: "Vektor Nova — Modern & Hızlı (Kadın)" },
 ];
 
 const VIDEO_IDEA_STARTERS = [
@@ -420,7 +435,7 @@ export function YouTubeStudio() {
             }
             done += 1;
             setBatchStatus({
-              label: "FLUX görselleri işleniyor",
+              label: "Vektor Vision görselleri işleniyor",
               done,
               total,
             });
@@ -705,7 +720,7 @@ export function YouTubeStudio() {
           <div className="flex items-center gap-2">
             <VektorLogo size={26} />
             <span className="text-sm font-semibold tracking-tight text-slate-50">
-              YouTube Video Stüdyosu
+              Vektor Video
             </span>
             <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
               <InfinityIcon size={12} aria-hidden="true" />
@@ -720,7 +735,7 @@ export function YouTubeStudio() {
             className="hidden items-center gap-1.5 rounded-xl border border-[#1f2d4a] bg-[#11192b] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-500/45 hover:text-emerald-200 sm:inline-flex"
           >
             <ImageSquare size={14} aria-hidden="true" />
-            <span>Görsel Stüdyosu</span>
+            <span>Vektor Vision</span>
           </Link>
           <Link
             href="/status"
@@ -737,7 +752,7 @@ export function YouTubeStudio() {
         {/* Top Tabs */}
         <div
           role="tablist"
-          aria-label="YouTube Stüdyosu bölümleri"
+          aria-label="Vektor Video Stüdyosu bölümleri"
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1d2a45] bg-[#0d1424] p-2"
         >
           <div className="flex flex-wrap gap-1.5">
@@ -747,13 +762,13 @@ export function YouTubeStudio() {
                   id: "creator",
                   label: "Tek Tıkla Video Üret",
                   icon: VideoCamera,
-                  badge: "Ses + FLUX + MP4",
+                  badge: "Ses + Görsel + MP4",
                 },
                 {
                   id: "skills",
-                  label: "11 YouTube Agent Skill",
+                  label: "11 Video Becerisi",
                   icon: MagicWand,
-                  badge: "voice.md",
+                  badge: "Kanal Sesi",
                 },
                 {
                   id: "tools",
@@ -797,7 +812,7 @@ export function YouTubeStudio() {
           </div>
 
           <span className="hidden pr-2 font-mono text-[11px] text-slate-400 lg:inline">
-            Gemini Neural TTS · FLUX · Karaoke · Sınırsız Sahne
+            Vektor Voice · Vektor Vision · Karaoke · Sınırsız Sahne
           </span>
         </div>
 
@@ -904,7 +919,7 @@ export function YouTubeStudio() {
                       className="text-emerald-400"
                       aria-hidden="true"
                     />
-                    <span>AI Anlatıcı Sesi (Gemini Neural TTS)</span>
+                    <span>Vektor Voice (AI Anlatıcı Sesi)</span>
                   </label>
                   <select
                     id="yt-voice-select"
@@ -1168,13 +1183,13 @@ export function YouTubeStudio() {
                     <FilmSlate size={28} aria-hidden="true" />
                   </div>
                   <h1 className="text-xl font-semibold text-slate-100">
-                    Sınırsız AI Video Fabrikası — Ses, Görsel ve Kurgu Tek Ekranda
+                    Vektor Video — Sınırsız Ses, Görsel ve Kurgu Stüdyosu
                   </h1>
                   <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-400">
                     Konunu yaz: Vektor AI, <strong>12+ sınırsız sahneli</strong>{" "}
-                    senaryo, <strong>Cloudflare FLUX görselleri</strong>,{" "}
-                    <strong>Gemini Neural AI Türkçe seslendirme</strong>,
-                    telifsiz arka plan müziği ve karaoke altyazıları tek dosyada
+                    senaryo, <strong>Vektor Vision sahne görselleri</strong>,{" "}
+                    <strong>Vektor Voice Türkçe seslendirme</strong>, telifsiz
+                    arka plan müziği ve karaoke altyazıları tek dosyada
                     birleştirip indirilebilir sesli video üretsin.
                   </p>
 
@@ -1216,7 +1231,7 @@ export function YouTubeStudio() {
                     className="mb-3 animate-spin text-emerald-400"
                   />
                   <p className="text-base font-semibold text-slate-100">
-                    YouTube Agent Video Paketi Hazırlanıyor...
+                    Vektor Video Paketi Hazırlanıyor...
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
                     5 kanca skorlanıyor, başlık/kapak analizi yapılıyor ve{" "}
@@ -1239,7 +1254,8 @@ export function YouTubeStudio() {
                             Kapak: {pack.thumbnailText}
                           </span>
                           <span className="font-mono text-[10px] text-slate-400">
-                            {pack.scenes.length} sahne · {pack.modelUsed}
+                            {pack.scenes.length} sahne ·{" "}
+                            {normalizePackModelLabel(pack.modelUsed)}
                           </span>
                         </div>
                         <h2 className="mt-2 text-lg font-semibold text-slate-50">
@@ -1275,7 +1291,7 @@ export function YouTubeStudio() {
                               aria-hidden="true"
                             />
                             <span>
-                              Hepsini Üret (FLUX Görseller + AI Ses + Kapak)
+                              Hepsini Üret (Vektor Vision + Vektor Voice + Kapak)
                             </span>
                           </>
                         )}
@@ -1500,7 +1516,7 @@ export function YouTubeStudio() {
                                   <span>
                                     {scene.imageUrl
                                       ? "Görsel Yenile"
-                                      : "FLUX Görsel"}
+                                      : "Görsel Üret"}
                                   </span>
                                 </button>
 

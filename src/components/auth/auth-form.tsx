@@ -79,7 +79,7 @@ export function AuthForm({
 
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
-      setError("Supabase yapılandırması bulunamadı (.env.local kontrol et).");
+      setError("Vektor Bulut kimlik servisi şu an yapılandırılmamış.");
       return;
     }
 
@@ -143,7 +143,7 @@ export function AuthForm({
           </Link>
         )}
         <span className="rounded-full border border-[#22304b] bg-[#0f1728] px-2.5 py-1 font-mono text-[11px] text-slate-400">
-          Supabase Auth
+          Vektor Bulut Kimlik
         </span>
       </div>
 
@@ -338,8 +338,8 @@ export function AuthForm({
             </p>
           )}
           <p className="text-[11px] leading-relaxed text-slate-500">
-            Hesabın Supabase Auth ile korunur; sohbet geçmişin yalnızca sana
-            özel (RLS) saklanır.
+            Hesabın Vektor Bulut güvenliği ile korunur; sohbet geçmişin yalnızca
+            sana özel şifreli olarak saklanır.
           </p>
         </div>
       </div>

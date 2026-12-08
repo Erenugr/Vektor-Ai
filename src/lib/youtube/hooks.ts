@@ -121,7 +121,7 @@ export const HOOK_FORMULAS: HookFormula[] = [
     name: "The Stack",
     nameTr: "İki Araç Birleşimi",
     shapeTr: "İki somut aracı birleştirip tek bir güçlü çıktı üret.",
-    exampleTr: "Gemini ve Cloudflare FLUX birleştiğinde tek promptla haftalık içerik planın çıkıyor.",
+    exampleTr: "Vektor Flash ve Vektor Vision birleştiğinde tek promptla haftalık içerik planın çıkıyor.",
     failsWhenTr: "Sonuç için iki araç gerçekten gerekmiyorsa zorlama durur.",
     match: ["\\b(\\+|plus|birlikte|birleş)\\b", "\\bcombine\\b", "\\btogether\\b"],
   },

@@ -198,9 +198,9 @@ export async function POST(request: Request) {
       .map((f) => f.name)
       .join(", ");
 
-    const systemPrompt = `You are the Vektor AI YouTube Video Producer powered by YouTube Agent Skill.
+    const systemPrompt = `You are the Vektor Video AI Producer inside Vektor AI.
 Return ONLY valid raw JSON matching the exact schema requested — no markdown code fences, no commentary before or after JSON.
-Rules from youtube-agent-skill:
+Production rules:
 - Title MUST be <= 58 characters, contain a concrete number or specific angle, and avoid vague hype words ("amazing", "inanılmaz", "efsane").
 - thumbnailText MUST be 2-3 punchy uppercase words that DO NOT repeat words from the title.
 - Write 5 distinct opening hooks using different formulas from: ${formulaNames}. Each hook should be 9-22 words, directly address the viewer, create a curiosity gap, and NEVER start with "Merhaba arkadaşlar" or "Hey guys".
@@ -209,18 +209,18 @@ Rules from youtube-agent-skill:
   - "durationSec": integer between ${format === "shorts" ? "5 and 8" : "6 and 10"}
   - "narration": crisp spoken voiceover in ${langLabel} (natural spoken rhythm, ~15-28 words per scene)
   - "onScreenText": short high-impact kinetic subtitle in ${langLabel} (3-7 words max)
-  - "visualPrompt": vivid ENGLISH image generation prompt for FLUX describing composition, lighting, colors, no text in image${style.promptSuffix ? `, incorporating style: ${style.promptSuffix}` : ""}
-- "thumbnailPrompt": vivid ENGLISH visual prompt for a high-CTR YouTube thumbnail background (dramatic subject, high contrast, no text inside image).
-${voiceProfile?.trim() ? `\nCreator Voice Profile (voice.md):\n${voiceProfile.trim()}\n` : ""}`;
+  - "visualPrompt": vivid ENGLISH image generation prompt describing composition, lighting, colors, no text in image${style.promptSuffix ? `, incorporating style: ${style.promptSuffix}` : ""}
+- "thumbnailPrompt": vivid ENGLISH visual prompt for a high-CTR video thumbnail background (dramatic subject, high contrast, no text inside image).
+${voiceProfile?.trim() ? `\nCreator Voice Profile:\n${voiceProfile.trim()}\n` : ""}`;
 
-    const userPrompt = `Create a complete ${sceneCount}-scene ${aspectHint} YouTube video production package in ${langLabel} about:
+    const userPrompt = `Create a complete ${sceneCount}-scene ${aspectHint} video production package in ${langLabel} about:
 "${topic}"
 
 Return ONLY this exact JSON structure:
 {
   "title": "...",
   "thumbnailText": "2-3 WORDS",
-  "thumbnailPrompt": "detailed English FLUX prompt without text",
+  "thumbnailPrompt": "detailed English image prompt without text",
   "hooks": ["hook 1", "hook 2", "hook 3", "hook 4", "hook 5"],
   "scenes": [
     {
@@ -228,7 +228,7 @@ Return ONLY this exact JSON structure:
       "durationSec": 6,
       "narration": "...",
       "onScreenText": "...",
-      "visualPrompt": "detailed English FLUX prompt without text"
+      "visualPrompt": "detailed English image prompt without text"
     }
   ],
   "seo": {

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { YouTubeStudio } from "@/components/youtube/youtube-studio";
 
 export const metadata: Metadata = {
-  title: "YouTube Video Stüdyosu",
+  title: "Vektor Video",
   description:
-    "YouTube Agent Skill ile fikirden senaryoya, 21 kanca skorlayıcıya, FLUX sahne görsellerine ve indirilebilir WebM videoya tek stüdyo.",
+    "Vektor Video Stüdyosu ile sınırsız sahneli senaryo, 21 kanca skorlayıcı, Vektor Vision görselleri, Vektor Voice AI seslendirme ve indirilebilir sesli video.",
 };
 
 export default function YouTubePage() {

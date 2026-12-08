@@ -996,12 +996,8 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
                 aria-hidden="true"
               />
               <span>
-                Bulut sohbet kaydı için proje içindeki{" "}
-                <code className="rounded bg-amber-950/60 px-1.5 py-0.5 font-mono text-[11px] text-amber-100">
-                  supabase/schema.sql
-                </code>{" "}
-                dosyasını Supabase SQL Editor&apos;de bir kez çalıştır. O zamana
-                kadar sohbetlerin tarayıcıda yerel olarak saklanır.
+                Bulut sohbet kaydı şu an başlatılıyor. O zamana kadar sohbetlerin
+                tarayıcıda yerel olarak saklanır.
               </span>
             </div>
             <button

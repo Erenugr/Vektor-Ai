@@ -129,7 +129,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Cloudflare Workers AI anahtarları (.env.local) tanımlı değil.",
+            "Vektor Vision motoru sunucu yapılandırması tamamlanmamış.",
         },
         { status: 503 }
       );
@@ -265,12 +265,12 @@ export async function POST(request: Request) {
     ).toLowerCase();
 
     if (!cfResponse.ok) {
-      const errText = await cfResponse.text().catch(() => "");
+      await cfResponse.body?.cancel().catch(() => null);
       if (cfResponse.status === 429) {
         return NextResponse.json(
           {
             error:
-              "Cloudflare Workers AI günlük ücretsiz kotası veya hız sınırına ulaşıldı. Biraz sonra tekrar dene.",
+              "Vektor Vision motoru şu an geçici olarak yoğun. Birkaç saniye sonra tekrar dene.",
           },
           { status: 429, headers: rateHeaders }
         );
@@ -279,14 +279,14 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Cloudflare Workers AI yetkisi doğrulanamadı. Token izinlerini kontrol et.",
+              "Vektor Vision servis yetkisi doğrulanamadı. Sistem yapılandırmasını kontrol et.",
           },
           { status: 403, headers: rateHeaders }
         );
       }
       return NextResponse.json(
         {
-          error: `Görsel üretilemedi (HTTP ${cfResponse.status}). ${errText.slice(0, 140)}`,
+          error: `Görsel üretilemedi (HTTP ${cfResponse.status}). Lütfen tekrar dene.`,
         },
         { status: 502, headers: rateHeaders }
       );
@@ -303,9 +303,10 @@ export async function POST(request: Request) {
       };
       const rawB64 = data.result?.image;
       if (!rawB64) {
-        const msg =
-          data.errors?.[0]?.message ?? "Cloudflare boş görsel yanıtı döndürdü.";
-        return NextResponse.json({ error: msg }, { status: 502 });
+        return NextResponse.json(
+          { error: "Vektor Vision boş görsel yanıtı döndürdü. Lütfen tekrar dene." },
+          { status: 502 }
+        );
       }
       const bytes = Buffer.from(rawB64, "base64");
       mimeType = detectImageMimeType(bytes, "image/jpeg");

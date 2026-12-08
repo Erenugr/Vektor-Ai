@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json(
-      { error: "Supabase yapılandırılmamış.", schemaReady: false },
+      { error: "Bulut depolama şu an yapılandırılmamış.", schemaReady: false },
       { status: 503 }
     );
   }

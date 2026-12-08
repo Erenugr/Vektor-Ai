@@ -44,19 +44,6 @@ export default function OpenGraphImage() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ fontSize: "30px", fontWeight: 700 }}>Vektor AI</span>
-            <span
-              style={{
-                fontSize: "16px",
-                fontWeight: 600,
-                color: "#4ade80",
-                background: "rgba(34,197,94,0.15)",
-                border: "1px solid rgba(34,197,94,0.35)",
-                borderRadius: "8px",
-                padding: "4px 10px",
-              }}
-            >
-              BETA
-            </span>
           </div>
         </div>
 
@@ -71,7 +58,7 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.02em",
             }}
           >
-            <span>Çok Modelli Yapay Zekâ</span>
+            <span>Yeni Nesil Yapay Zekâ</span>
             <span>Çalışma Alanı</span>
           </div>
           <div
@@ -82,13 +69,13 @@ export default function OpenGraphImage() {
               lineHeight: 1.45,
             }}
           >
-            Google Gemini, Groq Cloud, OpenRouter ve Cloudflare FLUX Görsel
-            Stüdyosu tek hızlı arayüzde.
+            Vektor Flash, Vektor Codex, Vektor Vision ve Vektor Video stüdyoları
+            tek hızlı platformda.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "14px" }}>
-          {["Google Gemini", "Groq Cloud", "OpenRouter", "FLUX Stüdyo"].map(
+          {["Vektor Flash", "Vektor Codex", "Vektor Vision", "Vektor Video"].map(
             (pill) => (
               <div
                 key={pill}

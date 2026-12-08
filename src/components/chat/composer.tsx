@@ -295,7 +295,7 @@ export function Composer({
                   <Sparkle size={13} weight="fill" aria-hidden="true" />
                   <span>
                     Görsel/PDF analizi için gönderimde otomatik olarak{" "}
-                    <strong>Gemini 3.1 Flash-Lite</strong> kullanılacak.
+                    <strong>Vektor Flash</strong> kullanılacak.
                   </span>
                 </div>
               )}

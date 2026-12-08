@@ -21,7 +21,7 @@ export async function GET(
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return NextResponse.json({ error: "Supabase yapılandırılmamış." }, { status: 503 });
+    return NextResponse.json({ error: "Bulut depolama şu an yapılandırılmamış." }, { status: 503 });
   }
 
   const {
@@ -99,7 +99,7 @@ export async function PATCH(
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return NextResponse.json({ error: "Supabase yapılandırılmamış." }, { status: 503 });
+    return NextResponse.json({ error: "Bulut depolama şu an yapılandırılmamış." }, { status: 503 });
   }
 
   const {
@@ -160,7 +160,7 @@ export async function DELETE(
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return NextResponse.json({ error: "Supabase yapılandırılmamış." }, { status: 503 });
+    return NextResponse.json({ error: "Bulut depolama şu an yapılandırılmamış." }, { status: 503 });
   }
 
   const {
