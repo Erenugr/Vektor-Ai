@@ -45,7 +45,13 @@ import {
   saveCustomPrompts,
 } from "@/lib/prompts/library";
 import {
+  loadActiveConversationId,
   loadLocalConversations,
+  loadLocalConversationsAsync,
+  reconcileCloudWithShadow,
+  removeCloudShadowMessages,
+  saveActiveConversationId,
+  saveCloudShadowMessages,
   saveLocalConversations,
 } from "@/lib/storage/local-chats";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -61,6 +67,142 @@ import type {
 } from "@/types/chat";
 
 const MAX_PERSISTED_DATA_URL_CHARS = 300_000;
+
+function normalizeClientErrorTR(raw?: string | null): string | null {
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("load failed") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("network connection was lost") ||
+    lower.includes("fetch failed") ||
+    lower.includes("network error")
+  ) {
+    return "Bağlantı geçici olarak kesildi (mobil ağ geçişi veya ekran kilidi). İnternet bağlantın aktifse Tekrar Dene butonuna dokunabilirsin.";
+  }
+  if (lower.includes("aborted") || lower.includes("aborterror")) {
+    return "İstek yarıda kesildi (ekran kapandı veya bağlantı koptu). Tekrar Dene ile yanıtı tamamlayabilirsin.";
+  }
+  return raw;
+}
+
+/**
+ * Slims historical base64 file parts on older turns (>2 file messages back) so
+ * mobile 4G/5G requests don't re-upload megabytes of images on every follow-up turn.
+ */
+function slimOutgoingChatBody(init?: RequestInit): RequestInit | undefined {
+  if (!init || typeof init.body !== "string") return init;
+  try {
+    const parsed = JSON.parse(init.body) as {
+      messages?: Array<{
+        id?: string;
+        role?: string;
+        parts?: Array<Record<string, unknown>>;
+      }>;
+    };
+    if (!Array.isArray(parsed.messages) || parsed.messages.length <= 2) {
+      return init;
+    }
+
+    // Keep full binary data URLs on the newest 2 messages that contain files
+    const fileMsgIndices: number[] = [];
+    parsed.messages.forEach((m, idx) => {
+      if (
+        Array.isArray(m.parts) &&
+        m.parts.some(
+          (p) =>
+            p.type === "file" &&
+            typeof p.url === "string" &&
+            p.url.startsWith("data:")
+        )
+      ) {
+        fileMsgIndices.push(idx);
+      }
+    });
+
+    if (fileMsgIndices.length <= 2) return init;
+    const keepSet = new Set(fileMsgIndices.slice(-2));
+
+    const slimMessages = parsed.messages.map((m, idx) => {
+      if (keepSet.has(idx) || !Array.isArray(m.parts)) return m;
+      const nextParts = m.parts.map((p) => {
+        if (
+          p.type === "file" &&
+          typeof p.url === "string" &&
+          p.url.startsWith("data:") &&
+          p.url.length > 4096
+        ) {
+          const fname =
+            typeof p.filename === "string" ? p.filename : "ekli-dosya";
+          return {
+            type: "text",
+            text: `[Önceki ekli dosya: ${fname}]`,
+          };
+        }
+        return p;
+      });
+      return { ...m, parts: nextParts };
+    });
+
+    return {
+      ...init,
+      body: JSON.stringify({ ...parsed, messages: slimMessages }),
+    };
+  } catch {
+    return init;
+  }
+}
+
+const resilientChatFetch: typeof fetch = async (input, init) => {
+  const preparedInit = slimOutgoingChatBody(init);
+  const delays = [650, 1400];
+  let lastErr: unknown = null;
+
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const res = await fetch(input, preparedInit);
+      if (
+        (res.status === 502 || res.status === 503 || res.status === 504) &&
+        attempt < delays.length &&
+        !preparedInit?.signal?.aborted
+      ) {
+        await res.body?.cancel().catch(() => null);
+        await new Promise((r) => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (preparedInit?.signal?.aborted || attempt >= delays.length) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
+
+  throw lastErr ?? new Error("Sunucuya bağlanılamadı.");
+};
+
+function syncCloudMessageBackup(
+  convId: string,
+  role: "user" | "assistant",
+  content: string,
+  modelId: string,
+  useKeepalive = false
+): void {
+  const trimmed = content.trim();
+  if (!convId || !trimmed) return;
+  const payload = JSON.stringify({ role, content: trimmed, modelId });
+  // Browser keepalive body cap is 64 KB; fall back to standard fetch for huge replies
+  const canKeepalive = useKeepalive && payload.length < 56_000;
+  void fetch(`/api/conversations/${convId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: payload,
+    keepalive: canKeepalive,
+  }).catch(() => null);
+}
 
 function toSummary(conv: ConversationWithMessages): ConversationSummary {
   return {
@@ -252,7 +394,11 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   }, [refreshQuota]);
 
   const transport = useMemo(
-    () => new DefaultChatTransport({ api: "/api/chat" }),
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        fetch: resilientChatFetch,
+      }),
     []
   );
 
@@ -292,6 +438,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         nextConv,
         ...currentList.filter((c) => c.id !== convId),
       ];
+      localStoreRef.current = nextStore;
       setLocalStore(nextStore);
       saveLocalConversations(nextStore);
       setConversations(nextStore.map(toSummary));
@@ -311,7 +458,6 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   } = useChat({
     transport,
     onFinish: ({ message, messages: allMessages, isError }) => {
-      if (isError) return;
       const usedModelId = selectedModelIdRef.current;
       const nextModelMap = {
         ...messageModelsRef.current,
@@ -324,32 +470,192 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
       const convId = activeConversationIdRef.current;
       if (!convId) return;
 
+      const storedAll = uiToStoredMessages(allMessages, nextModelMap, usedModelId);
+
       if (!cloudSyncedRef.current) {
-        persistLocalConversation(convId, allMessages, nextModelMap);
+        if (storedAll.length > 0) {
+          persistLocalConversation(convId, allMessages, nextModelMap);
+        }
       } else {
-        const now = new Date().toISOString();
-        setConversations((prev) => {
-          const target = prev.find((c) => c.id === convId);
-          if (!target) return prev;
-          return [
-            { ...target, updatedAt: now, modelId: usedModelId },
-            ...prev.filter((c) => c.id !== convId),
-          ];
-        });
+        if (storedAll.length > 0) {
+          saveCloudShadowMessages(convId, storedAll);
+          const lastStored = storedAll[storedAll.length - 1];
+          if (lastStored?.role === "assistant" && lastStored.content.trim()) {
+            syncCloudMessageBackup(
+              convId,
+              "assistant",
+              lastStored.content,
+              usedModelId,
+              true
+            );
+          }
+        }
+        if (!isError) {
+          const now = new Date().toISOString();
+          setConversations((prev) => {
+            const target = prev.find((c) => c.id === convId);
+            if (!target) return prev;
+            return [
+              { ...target, updatedAt: now, modelId: usedModelId },
+              ...prev.filter((c) => c.id !== convId),
+            ];
+          });
+        }
       }
     },
     onError: (err) => {
       setCustomError(
-        err.message || "Yanıt alınırken beklenmeyen bir hata oluştu."
+        normalizeClientErrorTR(err.message) ||
+          "Yanıt alınırken beklenmeyen bir hata oluştu."
       );
     },
   });
 
-  // Load initial conversations (Supabase when signed in + schema ready, otherwise localStorage)
+  const messagesRef = useRef<UIMessage[]>(messages);
+  const statusRef = useRef(status);
+  const wasStreamingOnHideRef = useRef(false);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  const flushActiveSnapshot = useCallback(
+    (useKeepalive = false) => {
+      const convId = activeConversationIdRef.current;
+      const currentMsgs = messagesRef.current;
+      if (!convId || currentMsgs.length === 0) return;
+
+      const usedModel = selectedModelIdRef.current;
+      const stored = uiToStoredMessages(
+        currentMsgs,
+        messageModelsRef.current,
+        usedModel
+      );
+      if (stored.length === 0) return;
+
+      if (!cloudSyncedRef.current) {
+        persistLocalConversation(
+          convId,
+          currentMsgs,
+          messageModelsRef.current
+        );
+      } else {
+        saveCloudShadowMessages(convId, stored);
+        if (useKeepalive) {
+          const last = stored[stored.length - 1];
+          if (last?.role === "assistant" && last.content.trim()) {
+            syncCloudMessageBackup(
+              convId,
+              "assistant",
+              last.content,
+              last.modelId ?? usedModel,
+              true
+            );
+          }
+        }
+      }
+    },
+    [persistLocalConversation]
+  );
+
+  // Continuous incremental auto-save so user & assistant messages survive mid-stream reloads
+  useEffect(() => {
+    if (!activeConversationId || messages.length === 0) return;
+    const delayMs =
+      status === "streaming" || status === "submitted" ? 600 : 80;
+    const timer = window.setTimeout(() => {
+      flushActiveSnapshot(false);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [activeConversationId, messages, status, flushActiveSnapshot]);
+
+  // Mobile screen lock / tab background flush + screen-unlock cloud recovery
+  useEffect(() => {
+    function handlePageHide() {
+      if (
+        statusRef.current === "streaming" ||
+        statusRef.current === "submitted"
+      ) {
+        wasStreamingOnHideRef.current = true;
+      }
+      flushActiveSnapshot(true);
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        handlePageHide();
+        return;
+      }
+
+      // Screen turned back ON: if a cloud stream was active when locked, pull server-completed reply
+      if (
+        document.visibilityState === "visible" &&
+        wasStreamingOnHideRef.current
+      ) {
+        wasStreamingOnHideRef.current = false;
+        const convId = activeConversationIdRef.current;
+        if (cloudSyncedRef.current && convId) {
+          window.setTimeout(async () => {
+            if (
+              statusRef.current === "streaming" ||
+              statusRef.current === "submitted" ||
+              activeConversationIdRef.current !== convId
+            ) {
+              return;
+            }
+            try {
+              const res = await fetch(`/api/conversations/${convId}`, {
+                cache: "no-store",
+              });
+              if (!res.ok) return;
+              const data = (await res.json()) as {
+                conversation: ConversationWithMessages;
+              };
+              const { messages: mergedMsgs, unsyncedAssistant } =
+                reconcileCloudWithShadow(convId, data.conversation.messages);
+              if (unsyncedAssistant) {
+                syncCloudMessageBackup(
+                  convId,
+                  "assistant",
+                  unsyncedAssistant.content,
+                  unsyncedAssistant.modelId ?? selectedModelIdRef.current,
+                  false
+                );
+              }
+              const modelMap: Record<string, string> = {};
+              for (const m of mergedMsgs) {
+                if (m.modelId) modelMap[m.id] = m.modelId;
+              }
+              setMessageModels(modelMap);
+              messageModelsRef.current = modelMap;
+              setMessages(storedToUIMessages(mergedMsgs));
+            } catch {
+              // Keep existing local messages intact on offline wake
+            }
+          }, 700);
+        }
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [flushActiveSnapshot, setMessages]);
+
+  // Load initial conversations & automatically restore last active conversation across mobile reloads
   useEffect(() => {
     let cancelled = false;
 
     async function bootstrapConversations() {
+      const rememberedId = loadActiveConversationId();
+
       if (user) {
         try {
           const res = await fetch("/api/conversations", { cache: "no-store" });
@@ -360,32 +666,106 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
             };
             if (cancelled) return;
             if (data.schemaReady) {
+              const list = data.conversations ?? [];
               setCloudSynced(true);
+              cloudSyncedRef.current = true;
               setShowSchemaNotice(false);
-              setConversations(data.conversations ?? []);
+              setConversations(list);
+
+              if (
+                rememberedId &&
+                !activeConversationIdRef.current &&
+                list.some((c) => c.id === rememberedId)
+              ) {
+                try {
+                  const detailRes = await fetch(
+                    `/api/conversations/${rememberedId}`,
+                    { cache: "no-store" }
+                  );
+                  if (detailRes.ok && !cancelled) {
+                    const detailData = (await detailRes.json()) as {
+                      conversation: ConversationWithMessages;
+                    };
+                    const conv = detailData.conversation;
+                    const { messages: mergedMsgs, unsyncedAssistant } =
+                      reconcileCloudWithShadow(conv.id, conv.messages);
+                    if (unsyncedAssistant) {
+                      syncCloudMessageBackup(
+                        conv.id,
+                        "assistant",
+                        unsyncedAssistant.content,
+                        unsyncedAssistant.modelId ??
+                          (conv.modelId || DEFAULT_MODEL_ID),
+                        false
+                      );
+                    }
+                    setActiveConversationId(conv.id);
+                    activeConversationIdRef.current = conv.id;
+                    setSelectedModelId(conv.modelId || DEFAULT_MODEL_ID);
+                    selectedModelIdRef.current =
+                      conv.modelId || DEFAULT_MODEL_ID;
+                    setSystemPrompt(conv.systemPrompt ?? "");
+                    systemPromptRef.current = conv.systemPrompt ?? "";
+
+                    const modelMap: Record<string, string> = {};
+                    for (const msg of mergedMsgs) {
+                      if (msg.modelId) modelMap[msg.id] = msg.modelId;
+                    }
+                    setMessageModels(modelMap);
+                    messageModelsRef.current = modelMap;
+                    setMessages(storedToUIMessages(mergedMsgs));
+                  }
+                } catch {
+                  // Ignore single conversation auto-restore error
+                }
+              }
               return;
             }
             setCloudSynced(false);
+            cloudSyncedRef.current = false;
             setShowSchemaNotice(true);
           }
         } catch {
           if (!cancelled) {
             setCloudSynced(false);
+            cloudSyncedRef.current = false;
           }
         }
       }
 
       if (cancelled) return;
-      const local = loadLocalConversations();
+      const local = await loadLocalConversationsAsync();
+      if (cancelled) return;
+      localStoreRef.current = local;
       setLocalStore(local);
       setConversations(local.map(toSummary));
+
+      if (rememberedId && !activeConversationIdRef.current) {
+        const target = local.find((c) => c.id === rememberedId);
+        if (target) {
+          setActiveConversationId(target.id);
+          activeConversationIdRef.current = target.id;
+          setSelectedModelId(target.modelId || DEFAULT_MODEL_ID);
+          selectedModelIdRef.current = target.modelId || DEFAULT_MODEL_ID;
+          setSystemPrompt(target.systemPrompt ?? "");
+          systemPromptRef.current = target.systemPrompt ?? "";
+
+          const modelMap: Record<string, string> = {};
+          for (const msg of target.messages) {
+            if (msg.modelId) modelMap[msg.id] = msg.modelId;
+          }
+          setMessageModels(modelMap);
+          messageModelsRef.current = modelMap;
+          setMessages(storedToUIMessages(target.messages));
+        }
+      }
     }
 
-    bootstrapConversations();
+    void bootstrapConversations();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, setMessages]);
 
   const isBusy = status === "submitted" || status === "streaming";
   const activeModel = getModelConfig(selectedModelId);
@@ -442,20 +822,24 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
 
   const handleNewChat = useCallback(() => {
     if (isBusy) stop();
+    flushActiveSnapshot(false);
     setActiveConversationId(null);
     activeConversationIdRef.current = null;
+    saveActiveConversationId(null);
     setMessages([]);
     setMessageModels({});
+    messageModelsRef.current = {};
     setAttachments([]);
     setSystemPrompt("");
     setCustomError(null);
     clearError();
-  }, [isBusy, stop, setMessages, clearError]);
+  }, [isBusy, stop, flushActiveSnapshot, setMessages, clearError]);
 
   const handleSelectChat = useCallback(
     async (id: string) => {
       if (id === activeConversationIdRef.current) return;
       if (isBusy) stop();
+      flushActiveSnapshot(false);
       setCustomError(null);
       setAttachments([]);
       clearError();
@@ -473,17 +857,33 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
             conversation: ConversationWithMessages;
           };
           const conv = data.conversation;
+          const { messages: mergedMsgs, unsyncedAssistant } =
+            reconcileCloudWithShadow(conv.id, conv.messages);
+          if (unsyncedAssistant) {
+            syncCloudMessageBackup(
+              conv.id,
+              "assistant",
+              unsyncedAssistant.content,
+              unsyncedAssistant.modelId ?? (conv.modelId || DEFAULT_MODEL_ID),
+              false
+            );
+          }
+
           setActiveConversationId(conv.id);
           activeConversationIdRef.current = conv.id;
+          saveActiveConversationId(conv.id);
           setSelectedModelId(conv.modelId || DEFAULT_MODEL_ID);
+          selectedModelIdRef.current = conv.modelId || DEFAULT_MODEL_ID;
           setSystemPrompt(conv.systemPrompt ?? "");
+          systemPromptRef.current = conv.systemPrompt ?? "";
 
           const modelMap: Record<string, string> = {};
-          for (const msg of conv.messages) {
+          for (const msg of mergedMsgs) {
             if (msg.modelId) modelMap[msg.id] = msg.modelId;
           }
           setMessageModels(modelMap);
-          setMessages(storedToUIMessages(conv.messages));
+          messageModelsRef.current = modelMap;
+          setMessages(storedToUIMessages(mergedMsgs));
           return;
         } catch {
           setCustomError("Sohbet geçmişi alınırken bağlantı hatası oluştu.");
@@ -495,21 +895,26 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
       if (!localConv) return;
       setActiveConversationId(localConv.id);
       activeConversationIdRef.current = localConv.id;
+      saveActiveConversationId(localConv.id);
       setSelectedModelId(localConv.modelId || DEFAULT_MODEL_ID);
+      selectedModelIdRef.current = localConv.modelId || DEFAULT_MODEL_ID;
       setSystemPrompt(localConv.systemPrompt ?? "");
+      systemPromptRef.current = localConv.systemPrompt ?? "";
 
       const modelMap: Record<string, string> = {};
       for (const msg of localConv.messages) {
         if (msg.modelId) modelMap[msg.id] = msg.modelId;
       }
       setMessageModels(modelMap);
+      messageModelsRef.current = modelMap;
       setMessages(storedToUIMessages(localConv.messages));
     },
-    [isBusy, stop, setMessages, clearError]
+    [isBusy, stop, flushActiveSnapshot, setMessages, clearError]
   );
 
   const handleDeleteChat = useCallback(
     async (id: string) => {
+      removeCloudShadowMessages(id);
       if (cloudSyncedRef.current) {
         await fetch(`/api/conversations/${id}`, { method: "DELETE" }).catch(
           () => null
@@ -517,6 +922,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         setConversations((prev) => prev.filter((c) => c.id !== id));
       } else {
         const nextStore = localStoreRef.current.filter((c) => c.id !== id);
+        localStoreRef.current = nextStore;
         setLocalStore(nextStore);
         saveLocalConversations(nextStore);
         setConversations(nextStore.map(toSummary));
@@ -655,6 +1061,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
               convId = data.conversation.id;
               setActiveConversationId(convId);
               activeConversationIdRef.current = convId;
+              saveActiveConversationId(convId);
               setConversations((prev) => [data.conversation, ...prev]);
             }
           } catch {
@@ -675,11 +1082,13 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
             messages: [],
           };
           const nextStore = [newLocalConv, ...localStoreRef.current];
+          localStoreRef.current = nextStore;
           setLocalStore(nextStore);
           saveLocalConversations(nextStore);
           setConversations(nextStore.map(toSummary));
           setActiveConversationId(convId);
           activeConversationIdRef.current = convId;
+          saveActiveConversationId(convId);
         }
       }
 
@@ -876,7 +1285,9 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
     }
   }
 
-  const displayedError = customError ?? error?.message ?? null;
+  const displayedError = normalizeClientErrorTR(
+    customError ?? error?.message ?? null
+  );
 
   return (
     <div

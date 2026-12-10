@@ -4,6 +4,7 @@ import {
   type FileUIPart,
   type UIMessage,
 } from "ai";
+import { after } from "next/server";
 import { z } from "zod";
 import { VISION_FALLBACK_MODEL_ID } from "@/lib/ai/models";
 import {
@@ -323,31 +324,53 @@ export async function POST(request: Request) {
                 : "");
 
             if (contentToSave) {
-              let insertResult = await supabase.from("messages").insert({
-                conversation_id: conversationId,
-                user_id: authUserId,
-                role: "user",
-                content: contentToSave,
-                model_id: config.id,
-                attachments,
-              });
+              // Avoid duplicate user rows when mobile auto-retry or "Tekrar Dene" re-sends the turn
+              const { data: latestRows } = await supabase
+                .from("messages")
+                .select("id, role, content")
+                .eq("conversation_id", conversationId)
+                .eq("user_id", authUserId)
+                .order("created_at", { ascending: false })
+                .limit(1);
 
-              if (insertResult.error) {
-                insertResult = await supabase.from("messages").insert({
-                  conversation_id: conversationId,
-                  user_id: authUserId,
-                  role: "user",
-                  content: contentToSave,
-                  model_id: config.id,
-                });
-              }
+              const latestRow = latestRows?.[0];
+              const isDuplicateRetry =
+                latestRow?.role === "user" &&
+                latestRow.content.trim() === contentToSave.trim();
 
-              if (!insertResult.error) {
+              if (isDuplicateRetry) {
                 supabasePersistContext = {
                   supabase,
                   userId: authUserId,
                   conversationId,
                 };
+              } else {
+                let insertResult = await supabase.from("messages").insert({
+                  conversation_id: conversationId,
+                  user_id: authUserId,
+                  role: "user",
+                  content: contentToSave,
+                  model_id: config.id,
+                  attachments,
+                });
+
+                if (insertResult.error) {
+                  insertResult = await supabase.from("messages").insert({
+                    conversation_id: conversationId,
+                    user_id: authUserId,
+                    role: "user",
+                    content: contentToSave,
+                    model_id: config.id,
+                  });
+                }
+
+                if (!insertResult.error) {
+                  supabasePersistContext = {
+                    supabase,
+                    userId: authUserId,
+                    conversationId,
+                  };
+                }
               }
             }
           }
@@ -364,28 +387,76 @@ export async function POST(request: Request) {
 
     const modelMessages = await convertToModelMessages(sanitizedMessages);
 
+    let latestChunkedText = "";
+
     const result = streamText({
       model,
       system: effectiveSystem,
       messages: modelMessages,
+      maxRetries: 2,
       ...(config.defaultMaxOutputTokens
         ? { maxOutputTokens: config.defaultMaxOutputTokens }
         : {}),
-      onFinish: async ({ text }) => {
-        if (!supabasePersistContext || !text.trim()) return;
+      onChunk: ({ chunk }) => {
+        if (chunk.type === "text-delta" && chunk.text) {
+          latestChunkedText += chunk.text;
+        }
+      },
+    });
+
+    // Next.js 16 after(): keeps Vercel serverless container alive after stream closes
+    // so assistant reply ALWAYS finishes writing to Supabase (even if mobile screen locks)
+    if (supabasePersistContext) {
+      const ctx = supabasePersistContext;
+      after(async () => {
         try {
-          await supabasePersistContext.supabase.from("messages").insert({
-            conversation_id: supabasePersistContext.conversationId,
-            user_id: supabasePersistContext.userId,
+          const fullText = (await Promise.resolve(result.text).catch(() => ""))
+            .trim();
+          const finalContent = fullText || latestChunkedText.trim();
+          if (!finalContent) return;
+
+          const { data: tail } = await ctx.supabase
+            .from("messages")
+            .select("id, role, content")
+            .eq("conversation_id", ctx.conversationId)
+            .eq("user_id", ctx.userId)
+            .order("created_at", { ascending: false })
+            .limit(1);
+
+          const latest = tail?.[0];
+          if (latest?.role === "assistant") {
+            const existing = latest.content.trim();
+            if (
+              existing === finalContent ||
+              (existing.length >= finalContent.length &&
+                existing.startsWith(finalContent.slice(0, 40)))
+            ) {
+              return;
+            }
+            if (
+              finalContent.length > existing.length &&
+              finalContent.startsWith(existing.slice(0, 40))
+            ) {
+              await ctx.supabase
+                .from("messages")
+                .delete()
+                .eq("id", latest.id)
+                .eq("user_id", ctx.userId);
+            }
+          }
+
+          await ctx.supabase.from("messages").insert({
+            conversation_id: ctx.conversationId,
+            user_id: ctx.userId,
             role: "assistant",
-            content: text,
+            content: finalContent,
             model_id: config.id,
           });
         } catch {
           // Non-blocking persistence error
         }
-      },
-    });
+      });
+    }
 
     return result.toUIMessageStreamResponse({
       sendReasoning: true,
