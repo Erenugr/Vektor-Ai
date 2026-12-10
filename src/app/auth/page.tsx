@@ -1,22 +1,36 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
+import { isUserPhoneVerified } from "@/lib/auth/phone";
 import { isAuthRequired } from "@/lib/rate-limit/upstash";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; step?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createSupabaseServerClient();
+
+  let signedInEmail = "";
+  let pendingPhone = "";
+  let forcePhoneVerifyStep = false;
 
   if (supabase) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      redirect("/");
+      if (isUserPhoneVerified(user)) {
+        redirect("/");
+      }
+      forcePhoneVerifyStep = true;
+      signedInEmail = user.email ?? "";
+      const metaPhone = user.user_metadata?.pending_phone;
+      pendingPhone =
+        typeof metaPhone === "string" && metaPhone.trim()
+          ? metaPhone.trim()
+          : (user.phone ?? "");
     }
   }
 
@@ -30,6 +44,13 @@ export default async function AuthPage({
         <AuthForm
           initialError={params.error}
           requireAuth={isAuthRequired()}
+          initialStep={
+            forcePhoneVerifyStep || params.step === "verify-phone"
+              ? "verify-phone"
+              : "credentials"
+          }
+          initialEmail={signedInEmail}
+          initialPhone={pendingPhone}
         />
       </div>
     </main>
