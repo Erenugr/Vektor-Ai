@@ -17,6 +17,11 @@ import {
   isAuthRequired,
   recordUsageMetric,
 } from "@/lib/rate-limit/upstash";
+import {
+  formatWebSearchSystemAddendum,
+  getIstanbulDateTimeString,
+  runLiveWebSearch,
+} from "@/lib/search/web-search";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -27,11 +32,14 @@ const MAX_SINGLE_MESSAGE_CHARS = 24_000;
 const MAX_FILES_PER_MESSAGE = 4;
 
 function buildDefaultSystemPrompt(modelName: string): string {
+  const nowTR = getIstanbulDateTimeString();
   return `Sen Vektor AI platformunun ${modelName} yapay zekâ modelisin.
+- Güncel tarih ve saat (Türkiye): ${nowTR}.
 - Kendini her zaman Vektor AI / ${modelName} olarak tanıt; arka plandaki üçüncü parti altyapı veya harici model adlarından bahsetme.
 - Kullanıcı aksini istemedikçe açık, akıcı ve doğal Türkçe yanıt ver.
 - Kod yazarken temiz, modern ve üretim kalitesinde örnekler sun; kod bloklarında mutlaka programlama dilini belirt.
 - Kullanıcı görsel, PDF veya kod dosyası eklediğinde içeriği dikkatle inceleyip doğrudan somut analiz yap.
+- Canlı internet araştırması sonuçları sağlandığında bunları birincil kaynak olarak kullan ve kaynakları Markdown bağlantısı olarak paylaş.
 - Gereksiz dolgu cümlelerinden kaçın; net, yapılandırılmış ve doğrudan faydalı cevaplar üret.`;
 }
 
@@ -47,6 +55,7 @@ const chatRequestSchema = z.object({
   systemPrompt: z.string().max(4000).optional(),
   conversationId: z.string().uuid().optional().nullable(),
   isRegenerate: z.boolean().optional(),
+  webSearchMode: z.enum(["auto", "on", "off"]).optional().default("auto"),
 });
 
 const MAX_DECODED_TEXT_CHARS = 80_000;
@@ -202,6 +211,7 @@ export async function POST(request: Request) {
       systemPrompt,
       conversationId,
       isRegenerate,
+      webSearchMode,
     } = parsed.data;
     const uiMessages = rawMessages as UIMessage[];
 
@@ -293,10 +303,30 @@ export async function POST(request: Request) {
     // Non-blocking daily usage telemetry in Upstash Redis
     void recordUsageMetric("chat", request, authUserId);
 
+    // Live Internet Research (ChatGPT-style automatic or forced web search across all Vektor models)
+    const lastUserMessage = [...uiMessages]
+      .reverse()
+      .find((m) => m.role === "user");
+    const lastUserQuery = lastUserMessage
+      ? extractTextFromUIMessage(lastUserMessage)
+      : "";
+
+    const webSearchResult = await runLiveWebSearch(
+      lastUserQuery,
+      webSearchMode
+    ).catch(() => null);
+
     const baseSystemPrompt = buildDefaultSystemPrompt(config.name);
-    const effectiveSystem = systemPrompt?.trim()
+    const withCustomSystem = systemPrompt?.trim()
       ? `${baseSystemPrompt}\n\nKullanıcı Özel Talimatı:\n${systemPrompt.trim()}`
       : baseSystemPrompt;
+    const effectiveSystem =
+      webSearchResult &&
+      webSearchResult.triggered &&
+      (webSearchResult.sources.length > 0 ||
+        webSearchResult.instantFacts.length > 0)
+        ? `${withCustomSystem}${formatWebSearchSystemAddendum(webSearchResult)}`
+        : withCustomSystem;
 
     let supabasePersistContext: {
       supabase: NonNullable<typeof supabase>;
@@ -462,6 +492,8 @@ export async function POST(request: Request) {
       sendReasoning: true,
       headers: {
         "X-Vektor-Model": config.id,
+        "X-Vektor-Web-Search": webSearchResult?.triggered ? "1" : "0",
+        "X-Vektor-Web-Sources": String(webSearchResult?.sources.length ?? 0),
         ...rateHeaders,
       },
       onError: (err) => formatProviderErrorTR(err),

@@ -14,6 +14,7 @@ import {
   BookBookmark,
   FileCode,
   FilePdf,
+  Globe,
   Paperclip,
   PaperPlaneTilt,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ import {
   MAX_ATTACHMENTS_PER_MESSAGE,
   formatBytes,
 } from "@/lib/files/attachments";
+import type { WebSearchMode } from "@/lib/search/web-search";
 import { cn } from "@/lib/utils";
 import type { PendingAttachment, PromptTemplate } from "@/types/chat";
 
@@ -45,6 +47,8 @@ interface ComposerProps {
   onRemoveAttachment: (id: string) => void;
   prompts: PromptTemplate[];
   onPickPrompt: (template: PromptTemplate) => void;
+  webSearchMode: WebSearchMode;
+  onCycleWebSearchMode: () => void;
 }
 
 export function Composer({
@@ -63,6 +67,8 @@ export function Composer({
   onRemoveAttachment,
   prompts,
   onPickPrompt,
+  webSearchMode,
+  onCycleWebSearchMode,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -329,6 +335,41 @@ export function Composer({
 
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1.5 pb-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={onCycleWebSearchMode}
+                title={
+                  webSearchMode === "on"
+                    ? "Canlı Web Araması: Her mesajda zorunlu açık (değiştirmek için tıkla)"
+                    : webSearchMode === "auto"
+                      ? "Canlı Web Araması: Akıllı Otomatik — güncel sorularda internette araştırır (değiştirmek için tıkla)"
+                      : "Canlı Web Araması: Kapalı (açmak için tıkla)"
+                }
+                aria-label="Canlı web arama modunu değiştir"
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                  webSearchMode === "on"
+                    ? "border-emerald-400/55 bg-emerald-500/18 text-emerald-200"
+                    : webSearchMode === "auto"
+                      ? "border-sky-400/45 bg-sky-500/12 text-sky-200 hover:border-sky-400/70"
+                      : "border-[#21304d] bg-[#131d33] text-slate-400 hover:border-[#324873] hover:text-slate-200"
+                )}
+              >
+                <Globe
+                  size={14}
+                  weight={webSearchMode === "off" ? "regular" : "duotone"}
+                  aria-hidden="true"
+                />
+                <span>
+                  {webSearchMode === "on"
+                    ? "Web'de Ara: Açık"
+                    : webSearchMode === "auto"
+                      ? "Web: Otomatik"
+                      : "Web: Kapalı"}
+                </span>
+              </button>
+
               <button
                 type="button"
                 disabled={

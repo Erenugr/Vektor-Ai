@@ -54,6 +54,7 @@ import {
   saveCloudShadowMessages,
   saveLocalConversations,
 } from "@/lib/storage/local-chats";
+import type { WebSearchMode } from "@/lib/search/web-search";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createClientId, deriveConversationTitle } from "@/lib/utils";
 import type {
@@ -303,6 +304,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   const [selectedModelId, setSelectedModelId] =
     useState<string>(DEFAULT_MODEL_ID);
   const [systemPrompt, setSystemPrompt] = useState("");
+  const [webSearchMode, setWebSearchMode] = useState<WebSearchMode>("auto");
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [messageModels, setMessageModels] = useState<Record<string, string>>(
@@ -319,6 +321,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   const activeConversationIdRef = useRef<string | null>(activeConversationId);
   const selectedModelIdRef = useRef<string>(selectedModelId);
   const systemPromptRef = useRef<string>(systemPrompt);
+  const webSearchModeRef = useRef<WebSearchMode>(webSearchMode);
   const cloudSyncedRef = useRef<boolean>(cloudSynced);
   const messageModelsRef = useRef<Record<string, string>>(messageModels);
   const localStoreRef = useRef<ConversationWithMessages[]>(localStore);
@@ -333,6 +336,9 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
   useEffect(() => {
     systemPromptRef.current = systemPrompt;
   }, [systemPrompt]);
+  useEffect(() => {
+    webSearchModeRef.current = webSearchMode;
+  }, [webSearchMode]);
   useEffect(() => {
     cloudSyncedRef.current = cloudSynced;
   }, [cloudSynced]);
@@ -1106,6 +1112,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         modelId: targetModelId,
         systemPrompt: systemPromptRef.current,
         conversationId: cloudSyncedRef.current ? convId : null,
+        webSearchMode: webSearchModeRef.current,
       };
 
       if (fileParts.length > 0) {
@@ -1146,6 +1153,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         conversationId: cloudSyncedRef.current
           ? activeConversationIdRef.current
           : null,
+        webSearchMode: webSearchModeRef.current,
       };
 
       if (existingFiles.length > 0) {
@@ -1172,6 +1180,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
           ? activeConversationIdRef.current
           : null,
         isRegenerate: true,
+        webSearchMode: webSearchModeRef.current,
       },
     });
   }, [isBusy, clearError, regenerate]);
@@ -1458,6 +1467,12 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
           onRemoveAttachment={handleRemoveAttachment}
           prompts={allPrompts}
           onPickPrompt={handleUsePromptTemplate}
+          webSearchMode={webSearchMode}
+          onCycleWebSearchMode={() =>
+            setWebSearchMode((prev) =>
+              prev === "auto" ? "on" : prev === "on" ? "off" : "auto"
+            )
+          }
         />
       </div>
 
