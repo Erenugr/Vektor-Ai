@@ -202,6 +202,27 @@ export function Sidebar({
           </span>
         </Link>
 
+        {user?.isAdmin && user.adminPath && (
+          <Link
+            href={user.adminPath}
+            onClick={onCloseMobile}
+            className="flex w-full items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/12 px-3 py-2 text-xs font-semibold text-rose-100 transition-colors hover:border-rose-400/70 hover:bg-rose-500/20 hover:text-white"
+          >
+            <span className="flex items-center gap-2">
+              <ShieldCheck
+                size={15}
+                weight="fill"
+                className="text-rose-400"
+                aria-hidden="true"
+              />
+              <span>Yönetim Paneli</span>
+            </span>
+            <span className="rounded border border-rose-400/35 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-200">
+              ADMIN
+            </span>
+          </Link>
+        )}
+
         <button
           type="button"
           onClick={() => {
@@ -370,27 +391,6 @@ export function Sidebar({
 
       {/* Footer: Quota + Sync Status + Auth Card */}
       <div className="shrink-0 space-y-2 border-t border-[#19243b] bg-[#0a0f1c] p-3">
-        {user?.isAdmin && user.adminPath && (
-          <Link
-            href={user.adminPath}
-            onClick={onCloseMobile}
-            className="flex items-center justify-between rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-100 transition-colors hover:border-rose-400/60 hover:bg-rose-500/20"
-          >
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck
-                size={14}
-                weight="fill"
-                className="text-rose-400"
-                aria-hidden="true"
-              />
-              <span>Yönetim Paneli</span>
-            </span>
-            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-rose-200">
-              ADMIN
-            </span>
-          </Link>
-        )}
-
         <Link
           href="/status"
           onClick={onCloseMobile}

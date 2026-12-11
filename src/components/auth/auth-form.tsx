@@ -78,6 +78,10 @@ function parseInitialPhone(raw?: string): { dialCode: string; local: string } {
   return { dialCode: "+90", local: cleaned };
 }
 
+function navigateHomeHard() {
+  window.location.href = `${window.location.origin}/`;
+}
+
 function translateAuthError(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) {
@@ -370,8 +374,7 @@ export function AuthForm({
             setError(translateAuthError(verifyErr.message));
             return;
           }
-          router.push("/");
-          router.refresh();
+          navigateHomeHard();
           return;
         } finally {
           setLoading(false);
@@ -436,8 +439,7 @@ export function AuthForm({
           return;
         }
 
-        router.push("/");
-        router.refresh();
+        navigateHomeHard();
       } finally {
         setLoading(false);
       }
@@ -523,8 +525,7 @@ export function AuthForm({
         if (!smsRequired) {
           const saved = await saveMandatoryPhoneDirect(dialCode, phoneInput);
           if (saved) {
-            router.push("/");
-            router.refresh();
+            navigateHomeHard();
           }
           return;
         }
@@ -589,8 +590,7 @@ export function AuthForm({
         if (phoneInput.trim()) {
           const saved = await saveMandatoryPhoneDirect(dialCode, phoneInput);
           if (saved) {
-            router.push("/");
-            router.refresh();
+            navigateHomeHard();
             return;
           }
         }
@@ -681,8 +681,7 @@ export function AuthForm({
           setError(data.error ?? "SMS doğrulama kodu doğrulanamadı.");
           return;
         }
-        router.push("/");
-        router.refresh();
+        navigateHomeHard();
         return;
       }
 
@@ -715,8 +714,7 @@ export function AuthForm({
         })
         .catch(() => null);
 
-      router.push("/");
-      router.refresh();
+      navigateHomeHard();
     } finally {
       setLoading(false);
     }
@@ -1463,8 +1461,7 @@ export function AuthForm({
                     try {
                       const saved = await saveMandatoryPhoneDirect();
                       if (saved) {
-                        router.push("/");
-                        router.refresh();
+                        navigateHomeHard();
                       }
                     } finally {
                       setLoading(false);

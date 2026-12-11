@@ -4,6 +4,8 @@ import { getUserEntitlements } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { UserProfile } from "@/types/chat";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   let initialUser: UserProfile | null = null;
 
@@ -30,5 +32,9 @@ export default async function HomePage() {
     initialUser = null;
   }
 
-  return <VektorWorkspace initialUser={initialUser} />;
+  const workspaceKey = initialUser
+    ? `${initialUser.id}:${initialUser.role ?? "user"}:${initialUser.plan ?? "free"}:${initialUser.adminPath ?? ""}`
+    : "guest";
+
+  return <VektorWorkspace key={workspaceKey} initialUser={initialUser} />;
 }
