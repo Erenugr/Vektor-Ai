@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { isUserPhoneVerified } from "@/lib/auth/phone";
+import { isUserPhoneCompleted } from "@/lib/auth/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       data: { user },
     } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
 
-    if (user && !isUserPhoneVerified(user)) {
+    if (user && !isUserPhoneCompleted(user)) {
       return NextResponse.redirect(`${origin}/auth?step=verify-phone`);
     }
     return NextResponse.redirect(`${origin}${safeNext}`);

@@ -84,6 +84,23 @@ export function normalizeE164Phone(
   return { e164: combined };
 }
 
+export function isSmsVerificationRequired(): boolean {
+  if (process.env.REQUIRE_SMS_VERIFICATION?.trim().toLowerCase() === "true") {
+    return true;
+  }
+  const hasTwilio = Boolean(
+    process.env.TWILIO_ACCOUNT_SID?.trim() &&
+      process.env.TWILIO_AUTH_TOKEN?.trim() &&
+      process.env.TWILIO_FROM_NUMBER?.trim()
+  );
+  const hasNetgsm = Boolean(
+    process.env.NETGSM_USERCODE?.trim() &&
+      process.env.NETGSM_PASSWORD?.trim() &&
+      process.env.NETGSM_MSGHEADER?.trim()
+  );
+  return hasTwilio || hasNetgsm;
+}
+
 export function isUserPhoneVerified(
   user:
     | {
@@ -98,4 +115,56 @@ export function isUserPhoneVerified(
   if (user.phone_confirmed_at) return true;
   if (user.user_metadata?.phone_verified === true) return true;
   return false;
+}
+
+export function hasUserSavedPhone(
+  user:
+    | {
+        phone?: string | null;
+        phone_confirmed_at?: string | null;
+        user_metadata?: Record<string, unknown> | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!user) return false;
+  if (isUserPhoneVerified(user)) return true;
+  if (typeof user.phone === "string" && user.phone.startsWith("+")) return true;
+  const meta = user.user_metadata;
+  if (
+    typeof meta?.verified_phone === "string" &&
+    meta.verified_phone.startsWith("+")
+  ) {
+    return true;
+  }
+  if (
+    typeof meta?.pending_phone === "string" &&
+    meta.pending_phone.startsWith("+")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks whether the user satisfies the active phone requirement:
+ * - When an SMS gateway (Netgsm/Twilio) or REQUIRE_SMS_VERIFICATION=true is active,
+ *   requires SMS-verified phone.
+ * - In Free Hybrid Mode, requires a valid E.164 phone number saved on the account.
+ */
+export function isUserPhoneCompleted(
+  user:
+    | {
+        phone?: string | null;
+        phone_confirmed_at?: string | null;
+        user_metadata?: Record<string, unknown> | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!user) return false;
+  if (isSmsVerificationRequired()) {
+    return isUserPhoneVerified(user);
+  }
+  return hasUserSavedPhone(user);
 }

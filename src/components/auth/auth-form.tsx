@@ -23,6 +23,7 @@ import {
 import { VektorLogo } from "@/components/brand/vektor-logo";
 import {
   COUNTRY_DIAL_OPTIONS,
+  hasUserSavedPhone,
   isUserPhoneVerified,
   normalizeE164Phone,
 } from "@/lib/auth/phone";
@@ -128,6 +129,7 @@ function translateAuthError(message: string): string {
 export interface AuthFormProps {
   initialError?: string;
   requireAuth?: boolean;
+  smsRequired?: boolean;
   initialStep?: AuthStep;
   initialEmail?: string;
   initialPhone?: string;
@@ -136,6 +138,7 @@ export interface AuthFormProps {
 export function AuthForm({
   initialError,
   requireAuth = false,
+  smsRequired = false,
   initialStep = "credentials",
   initialEmail = "",
   initialPhone = "",
@@ -219,6 +222,29 @@ export function AuthForm({
       setError("Google yönlendirmesi başlatılamadı. Lütfen tekrar dene.");
       setOauthLoading(false);
     }
+  }
+
+  async function saveMandatoryPhoneDirect(
+    overrideDial?: string,
+    overrideLocal?: string
+  ): Promise<boolean> {
+    const res = await fetch("/api/auth/phone/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        dialCode: overrideDial ?? dialCode,
+        phone: overrideLocal ?? phoneInput,
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      setError(data.error ?? "Telefon numarası kaydedilemedi.");
+      return false;
+    }
+    return true;
   }
 
   async function triggerPhoneVerificationSms(
@@ -387,8 +413,14 @@ export function AuthForm({
           return;
         }
 
-        if (data.user && !isUserPhoneVerified(data.user)) {
-          const metaPhone = data.user.user_metadata?.pending_phone;
+        const phoneCompleted = smsRequired
+          ? isUserPhoneVerified(data.user)
+          : hasUserSavedPhone(data.user);
+
+        if (data.user && !phoneCompleted) {
+          const metaPhone =
+            data.user.user_metadata?.pending_phone ??
+            data.user.user_metadata?.verified_phone;
           if (typeof metaPhone === "string" && metaPhone.trim()) {
             const p = parseInitialPhone(metaPhone);
             setDialCode(p.dialCode);
@@ -397,7 +429,9 @@ export function AuthForm({
           }
           setStep("verify-phone");
           setSuccess(
-            "Giriş başarılı. Hesabını tamamlamak için cep telefonu SMS doğrulamasını tamamla."
+            smsRequired
+              ? "Giriş başarılı. Hesabını tamamlamak için cep telefonu SMS doğrulamasını tamamla."
+              : "Giriş başarılı. Son adım olarak zorunlu cep telefonu numaranı kaydet."
           );
           return;
         }
@@ -484,9 +518,16 @@ export function AuthForm({
 
       setVerifiedE164(e164);
 
-      // If Supabase returned an active session immediately (email confirm disabled),
-      // proceed directly to mandatory SMS verification
+      // If Supabase returned an active session immediately (email confirm disabled)
       if (data.session) {
+        if (!smsRequired) {
+          const saved = await saveMandatoryPhoneDirect(dialCode, phoneInput);
+          if (saved) {
+            router.push("/");
+            router.refresh();
+          }
+          return;
+        }
         setStep("verify-phone");
         await triggerPhoneVerificationSms(dialCode, phoneInput);
         return;
@@ -543,7 +584,24 @@ export function AuthForm({
         return;
       }
 
-      // Email verified! Move immediately to mandatory Phone + SMS step
+      // Email verified!
+      if (!smsRequired) {
+        if (phoneInput.trim()) {
+          const saved = await saveMandatoryPhoneDirect(dialCode, phoneInput);
+          if (saved) {
+            router.push("/");
+            router.refresh();
+            return;
+          }
+        }
+        setStep("verify-phone");
+        setSuccess(
+          "E-posta doğrulandı. Son adım olarak cep telefonu numaranı kaydet."
+        );
+        return;
+      }
+
+      // Full SMS verification mode
       setStep("verify-phone");
       setSmsOtp("");
       if (phoneInput.trim()) {
@@ -679,9 +737,21 @@ export function AuthForm({
   }
 
   const showStepper =
-    mode === "register" || step === "verify-email" || step === "verify-phone";
+    mode === "register" ||
+    step === "verify-email" ||
+    (smsRequired && step === "verify-phone");
   const activeStageNum =
     step === "credentials" ? 1 : step === "verify-email" ? 2 : 3;
+  const stepperItems = smsRequired
+    ? [
+        { n: 1, label: "1. Bilgiler" },
+        { n: 2, label: "2. E-posta Kodu" },
+        { n: 3, label: "3. SMS Onayı" },
+      ]
+    : [
+        { n: 1, label: "1. Bilgiler & Telefon" },
+        { n: 2, label: "2. E-posta Doğrulama" },
+      ];
 
   return (
     <div className="w-full max-w-md">
@@ -725,23 +795,24 @@ export function AuthForm({
               {step === "verify-email"
                 ? "E-posta doğrulama kodunu onayla"
                 : step === "verify-phone"
-                  ? "Zorunlu cep telefonu SMS doğrulaması"
+                  ? smsRequired
+                    ? "Zorunlu cep telefonu SMS doğrulaması"
+                    : "Zorunlu cep telefonu numarası kaydı"
                   : "Güvenli hesap girişi ve doğrulamalı kayıt"}
             </p>
           </div>
         </div>
 
-        {/* 3-Stage Verification Progress Bar */}
+        {/* Verification Progress Bar */}
         {showStepper && (
           <div
             aria-label="Kayıt doğrulama adımları"
-            className="mb-5 grid grid-cols-3 gap-1.5 rounded-xl border border-[#1a2640] bg-[#090d16] p-2"
+            className={cn(
+              "mb-5 grid gap-1.5 rounded-xl border border-[#1a2640] bg-[#090d16] p-2",
+              smsRequired ? "grid-cols-3" : "grid-cols-2"
+            )}
           >
-            {[
-              { n: 1, label: "1. Bilgiler" },
-              { n: 2, label: "2. E-posta Kodu" },
-              { n: 3, label: "3. SMS Onayı" },
-            ].map((s) => {
+            {stepperItems.map((s) => {
               const done = activeStageNum > s.n;
               const current = activeStageNum === s.n;
               return (
@@ -845,8 +916,8 @@ export function AuthForm({
               <div className="h-px flex-1 bg-[#1b2741]" />
             </div>
 
-            {/* Login Method Sub-Toggle (Email vs SMS) */}
-            {mode === "login" && (
+            {/* Login Method Sub-Toggle (only when SMS provider is active) */}
+            {mode === "login" && smsRequired && (
               <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[#1a2640] bg-[#090d16] p-1">
                 <button
                   type="button"
@@ -1019,7 +1090,7 @@ export function AuthForm({
                           <span className="text-rose-400">*</span>
                         </label>
                         <span className="font-mono text-[10px] text-emerald-300">
-                          SMS Doğrulamalı · Zorunlu
+                          {smsRequired ? "SMS Doğrulamalı · Zorunlu" : "Zorunlu"}
                         </span>
                       </div>
                       <div className="flex gap-2">
@@ -1174,8 +1245,10 @@ export function AuthForm({
               </p>
               <p className="mt-1 text-sky-200/90">
                 <strong>{email}</strong> adresine gönderdiğimiz e-postadaki{" "}
-                <strong>doğrulama kodunu</strong> aşağıya gir. Ardından cep
-                telefonuna SMS onay kodu gönderilecek.
+                <strong>doğrulama kodunu</strong> aşağıya gir.
+                {smsRequired
+                  ? " Ardından cep telefonuna SMS onay kodu gönderilecek."
+                  : " Kod onaylandığında hesabın hemen açılacak."}
               </p>
             </div>
 
@@ -1246,7 +1319,11 @@ export function AuthForm({
                   <span>Doğrulanıyor...</span>
                 </>
               ) : (
-                <span>E-postayı Doğrula ve SMS Adımına Geç</span>
+                <span>
+                  {smsRequired
+                    ? "E-postayı Doğrula ve SMS Adımına Geç"
+                    : "E-postayı Doğrula ve Hesabı Aç"}
+                </span>
               )}
             </button>
 
@@ -1280,16 +1357,19 @@ export function AuthForm({
           </form>
         )}
 
-        {/* ==================== STEP 3: MANDATORY PHONE + SMS OTP ==================== */}
+        {/* ==================== STEP 3: MANDATORY PHONE (SAVE OR SMS OTP) ==================== */}
         {step === "verify-phone" && (
           <div className="space-y-4">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs leading-relaxed text-emerald-100">
               <p className="font-semibold text-white">
-                Cep Telefonu SMS Doğrulaması (Zorunlu)
+                {smsRequired
+                  ? "Cep Telefonu SMS Doğrulaması (Zorunlu)"
+                  : "Cep Telefonu Numaranı Kaydet (Zorunlu)"}
               </p>
               <p className="mt-1 text-emerald-200/90">
-                Hesap güvenliği için tüm üyeliklerde cep telefonu numarası SMS
-                doğrulama kodu ile onaylanır.
+                {smsRequired
+                  ? "Hesap güvenliği için tüm üyeliklerde cep telefonu numarası SMS doğrulama kodu ile onaylanır."
+                  : "Hesabını tamamlamak için geçerli cep telefonu numaranı kaydetmen zorunludur."}
               </p>
             </div>
 
@@ -1332,48 +1412,83 @@ export function AuthForm({
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={loading || cooldownSec > 0}
-                onClick={async () => {
-                  setError(null);
-                  setSuccess(null);
-                  setLoading(true);
-                  try {
-                    await triggerPhoneVerificationSms();
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                className={cn(
-                  "mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                  smsSent
-                    ? "border-[#26385b] bg-[#11192c] text-sky-300 hover:border-sky-400/50"
-                    : "border-emerald-500/50 bg-emerald-500 text-slate-950 hover:bg-emerald-400"
-                )}
-              >
-                {loading && !smsSent ? (
-                  <>
-                    <SpinnerGap
-                      size={15}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                    <span>SMS Gönderiliyor...</span>
-                  </>
-                ) : cooldownSec > 0 ? (
-                  <span>Yeni SMS Kodu Gönder ({cooldownSec}s)</span>
-                ) : (
-                  <span>
-                    {smsSent
-                      ? "SMS Kodunu Tekrar Gönder"
-                      : "SMS Doğrulama Kodu Gönder"}
-                  </span>
-                )}
-              </button>
+              {smsRequired ? (
+                <button
+                  type="button"
+                  disabled={loading || cooldownSec > 0}
+                  onClick={async () => {
+                    setError(null);
+                    setSuccess(null);
+                    setLoading(true);
+                    try {
+                      await triggerPhoneVerificationSms();
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  className={cn(
+                    "mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    smsSent
+                      ? "border-[#26385b] bg-[#11192c] text-sky-300 hover:border-sky-400/50"
+                      : "border-emerald-500/50 bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                  )}
+                >
+                  {loading && !smsSent ? (
+                    <>
+                      <SpinnerGap
+                        size={15}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>SMS Gönderiliyor...</span>
+                    </>
+                  ) : cooldownSec > 0 ? (
+                    <span>Yeni SMS Kodu Gönder ({cooldownSec}s)</span>
+                  ) : (
+                    <span>
+                      {smsSent
+                        ? "SMS Kodunu Tekrar Gönder"
+                        : "SMS Doğrulama Kodu Gönder"}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={async () => {
+                    setError(null);
+                    setSuccess(null);
+                    setLoading(true);
+                    try {
+                      const saved = await saveMandatoryPhoneDirect();
+                      if (saved) {
+                        router.push("/");
+                        router.refresh();
+                      }
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loading ? (
+                    <>
+                      <SpinnerGap
+                        size={16}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Kaydediliyor...</span>
+                    </>
+                  ) : (
+                    <span>Telefon Numarasını Kaydet ve Devam Et</span>
+                  )}
+                </button>
+              )}
             </div>
 
-            {smsSent && (
+            {smsRequired && smsSent && (
               <form onSubmit={handleVerifyPhoneSms} className="space-y-3 pt-1">
                 <div>
                   <label
@@ -1467,8 +1582,9 @@ export function AuthForm({
             </p>
           )}
           <p className="text-[11px] leading-relaxed text-slate-500">
-            Hesabın Vektor Bulut güvenliği, e-posta doğrulama kodu ve SMS onayı
-            ile korunur.
+            {smsRequired
+              ? "Hesabın Vektor Bulut güvenliği, e-posta doğrulama kodu ve SMS onayı ile korunur."
+              : "Hesabın Vektor Bulut güvenliği ve e-posta doğrulama kodu ile korunur."}
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isUserPhoneVerified } from "@/lib/auth/phone";
+import { isUserPhoneCompleted } from "@/lib/auth/phone";
 
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -54,8 +54,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Enforce mandatory phone + SMS verification for any signed-in account
-  if (user && !isUserPhoneVerified(user) && !isPublicOrApi) {
+  // Enforce mandatory phone completion (SMS OTP when gateway active, phone save in free hybrid mode)
+  if (user && !isUserPhoneCompleted(user) && !isPublicOrApi) {
     const verifyPhoneUrl = request.nextUrl.clone();
     verifyPhoneUrl.pathname = "/auth";
     verifyPhoneUrl.searchParams.set("step", "verify-phone");

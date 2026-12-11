@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
-import { isUserPhoneVerified } from "@/lib/auth/phone";
+import {
+  isSmsVerificationRequired,
+  isUserPhoneCompleted,
+} from "@/lib/auth/phone";
 import { isAuthRequired } from "@/lib/rate-limit/upstash";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -11,22 +14,24 @@ export default async function AuthPage({
 }) {
   const params = await searchParams;
   const supabase = await createSupabaseServerClient();
+  const smsRequired = isSmsVerificationRequired();
 
   let signedInEmail = "";
   let pendingPhone = "";
-  let forcePhoneVerifyStep = false;
+  let forcePhoneStep = false;
 
   if (supabase) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      if (isUserPhoneVerified(user)) {
+      if (isUserPhoneCompleted(user)) {
         redirect("/");
       }
-      forcePhoneVerifyStep = true;
+      forcePhoneStep = true;
       signedInEmail = user.email ?? "";
-      const metaPhone = user.user_metadata?.pending_phone;
+      const metaPhone =
+        user.user_metadata?.pending_phone ?? user.user_metadata?.verified_phone;
       pendingPhone =
         typeof metaPhone === "string" && metaPhone.trim()
           ? metaPhone.trim()
@@ -44,8 +49,9 @@ export default async function AuthPage({
         <AuthForm
           initialError={params.error}
           requireAuth={isAuthRequired()}
+          smsRequired={smsRequired}
           initialStep={
-            forcePhoneVerifyStep || params.step === "verify-phone"
+            forcePhoneStep || params.step === "verify-phone"
               ? "verify-phone"
               : "credentials"
           }
