@@ -83,7 +83,7 @@ function translateAuthError(message: string): string {
     return "E-posta adresi veya şifre hatalı.";
   }
   if (lower.includes("email not confirmed")) {
-    return "E-posta adresin henüz doğrulanmamış. Lütfen e-postana gönderilen 6 haneli kodu gir.";
+    return "E-posta adresin henüz doğrulanmamış. Lütfen e-postana gönderilen doğrulama kodunu gir.";
   }
   if (lower.includes("user already registered")) {
     return "Bu e-posta adresiyle zaten bir hesap mevcut. Giriş yap sekmesini kullanabilirsin.";
@@ -102,7 +102,7 @@ function translateAuthError(message: string): string {
     lower.includes("otp_expired") ||
     lower.includes("invalid") && lower.includes("token")
   ) {
-    return "Girdiğin 6 haneli doğrulama kodu hatalı veya süresi dolmuş.";
+    return "Girdiğin doğrulama kodu hatalı veya süresi dolmuş.";
   }
   if (
     lower.includes("sms") &&
@@ -330,8 +330,8 @@ export function AuthForm({
           }
 
           const cleanCode = loginPhoneCode.replace(/\D/g, "");
-          if (cleanCode.length !== 6) {
-            setError("Lütfen telefonuna gelen 6 haneli SMS kodunu gir.");
+          if (cleanCode.length < 6 || cleanCode.length > 8) {
+            setError("Lütfen telefonuna gelen doğrulama kodunu eksiksiz gir.");
             return;
           }
 
@@ -379,7 +379,7 @@ export function AuthForm({
             setStep("verify-email");
             setCooldownSec(60);
             setSuccess(
-              "E-posta adresin henüz doğrulanmamış. E-postana yeni bir 6 haneli doğrulama kodu gönderdik."
+              "E-posta adresin henüz doğrulanmamış. E-postana yeni bir doğrulama kodu gönderdik."
             );
             return;
           }
@@ -477,7 +477,7 @@ export function AuthForm({
         setStep("verify-email");
         setCooldownSec(60);
         setSuccess(
-          `${trimmedEmail} adresi zaten kayıtlı olduğu için hesabına yeni bir 6 haneli doğrulama kodu gönderildi.`
+          `${trimmedEmail} adresi zaten kayıtlı olduğu için hesabına yeni bir doğrulama kodu gönderildi.`
         );
         return;
       }
@@ -492,12 +492,12 @@ export function AuthForm({
         return;
       }
 
-      // Standard flow: require 6-digit Email OTP verification first
+      // Standard flow: require Email OTP verification (6-8 digits) first
       setEmailOtp("");
       setStep("verify-email");
       setCooldownSec(60);
       setSuccess(
-        `${trimmedEmail} adresine 6 haneli doğrulama kodu gönderildi. Lütfen gelen kutunu (ve gereksiz kutusunu) kontrol et.`
+        `${trimmedEmail} adresine doğrulama kodu gönderildi. Lütfen gelen kutunu (ve gereksiz kutusunu) kontrol et.`
       );
     } finally {
       setLoading(false);
@@ -510,8 +510,8 @@ export function AuthForm({
     setSuccess(null);
 
     const cleanCode = emailOtp.replace(/\D/g, "");
-    if (cleanCode.length !== 6) {
-      setError("Lütfen e-postana gönderilen 6 haneli doğrulama kodunu gir.");
+    if (cleanCode.length < 6 || cleanCode.length > 8) {
+      setError("Lütfen e-postana gönderilen doğrulama kodunu eksiksiz gir.");
       return;
     }
 
@@ -584,7 +584,7 @@ export function AuthForm({
         }
       }
       setCooldownSec(60);
-      setSuccess("Yeni 6 haneli e-posta doğrulama kodu gönderildi.");
+      setSuccess("Yeni e-posta doğrulama kodu gönderildi.");
     } finally {
       setLoading(false);
     }
@@ -596,8 +596,8 @@ export function AuthForm({
     setSuccess(null);
 
     const cleanCode = smsOtp.replace(/\D/g, "");
-    if (cleanCode.length !== 6) {
-      setError("Lütfen telefonuna gönderilen 6 haneli SMS kodunu gir.");
+    if (cleanCode.length < 6 || cleanCode.length > 8) {
+      setError("Lütfen telefonuna gönderilen SMS doğrulama kodunu eksiksiz gir.");
       return;
     }
 
@@ -945,7 +945,7 @@ export function AuthForm({
                           htmlFor="vektor-login-sms-code"
                           className="text-xs font-medium text-slate-300"
                         >
-                          6 Haneli SMS Giriş Kodu
+                          SMS Giriş Kodu
                         </label>
                         <button
                           type="button"
@@ -963,16 +963,16 @@ export function AuthForm({
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        maxLength={6}
+                        maxLength={8}
                         required
                         value={loginPhoneCode}
                         onChange={(e) =>
                           setLoginPhoneCode(
-                            e.target.value.replace(/\D/g, "").slice(0, 6)
+                            e.target.value.replace(/\D/g, "").slice(0, 8)
                           )
                         }
                         placeholder="000000"
-                        className="w-full rounded-xl border border-emerald-500/40 bg-[#090d16] py-3 text-center font-mono text-lg tracking-[0.4em] text-emerald-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
+                        className="w-full rounded-xl border border-emerald-500/40 bg-[#090d16] py-3 text-center font-mono text-lg tracking-[0.32em] text-emerald-200 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                   )}
@@ -1165,7 +1165,7 @@ export function AuthForm({
           </>
         )}
 
-        {/* ==================== STEP 2: EMAIL 6-DIGIT OTP ==================== */}
+        {/* ==================== STEP 2: EMAIL OTP (6-8 DIGITS) ==================== */}
         {step === "verify-email" && (
           <form onSubmit={handleVerifyEmailOtp} className="space-y-4">
             <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs leading-relaxed text-sky-100">
@@ -1174,8 +1174,8 @@ export function AuthForm({
               </p>
               <p className="mt-1 text-sky-200/90">
                 <strong>{email}</strong> adresine gönderdiğimiz e-postadaki{" "}
-                <strong>6 haneli doğrulama kodunu</strong> aşağıya gir. Ardından
-                cep telefonuna SMS onay kodu gönderilecek.
+                <strong>doğrulama kodunu</strong> aşağıya gir. Ardından cep
+                telefonuna SMS onay kodu gönderilecek.
               </p>
             </div>
 
@@ -1185,21 +1185,21 @@ export function AuthForm({
                 className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300"
               >
                 <Key size={14} className="text-sky-400" aria-hidden="true" />
-                <span>6 Haneli E-posta Doğrulama Kodu</span>
+                <span>E-posta Doğrulama Kodu</span>
               </label>
               <input
                 id="vektor-email-otp"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={8}
                 required
                 value={emailOtp}
                 onChange={(e) =>
-                  setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 8))
                 }
-                placeholder="000000"
-                className="w-full rounded-xl border border-sky-500/45 bg-[#090d16] py-3 text-center font-mono text-xl tracking-[0.45em] text-sky-100 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
+                placeholder="12345678"
+                className="w-full rounded-xl border border-sky-500/45 bg-[#090d16] py-3 text-center font-mono text-xl tracking-[0.28em] text-sky-100 placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"
               />
             </div>
 
@@ -1233,7 +1233,7 @@ export function AuthForm({
 
             <button
               type="submit"
-              disabled={loading || emailOtp.length !== 6}
+              disabled={loading || emailOtp.length < 6}
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
@@ -1385,27 +1385,27 @@ export function AuthForm({
                       className="text-emerald-400"
                       aria-hidden="true"
                     />
-                    <span>6 Haneli SMS Doğrulama Kodu</span>
+                    <span>SMS Doğrulama Kodu</span>
                   </label>
                   <input
                     id="vektor-sms-otp"
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={6}
+                    maxLength={8}
                     required
                     value={smsOtp}
                     onChange={(e) =>
-                      setSmsOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      setSmsOtp(e.target.value.replace(/\D/g, "").slice(0, 8))
                     }
                     placeholder="000000"
-                    className="w-full rounded-xl border border-emerald-500/45 bg-[#090d16] py-3 text-center font-mono text-xl tracking-[0.45em] text-emerald-100 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-emerald-500/45 bg-[#090d16] py-3 text-center font-mono text-xl tracking-[0.28em] text-emerald-100 placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={loading || smsOtp.length !== 6}
+                  disabled={loading || smsOtp.length < 6}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? (
