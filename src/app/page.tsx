@@ -1,4 +1,5 @@
 import { VektorWorkspace } from "@/components/chat/vektor-workspace";
+import { getAdminPanelPath } from "@/lib/admin/pin";
 import { getUserEntitlements } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { UserProfile } from "@/types/chat";
@@ -21,6 +22,7 @@ export default async function HomePage() {
           plan: ent.effectivePlan,
           planExpiresAt: ent.planExpiresAt,
           isAdmin: ent.isAdmin,
+          adminPath: ent.isAdmin ? getAdminPanelPath() : null,
         };
       }
     }

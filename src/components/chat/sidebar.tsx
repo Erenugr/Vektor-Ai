@@ -370,9 +370,9 @@ export function Sidebar({
 
       {/* Footer: Quota + Sync Status + Auth Card */}
       <div className="shrink-0 space-y-2 border-t border-[#19243b] bg-[#0a0f1c] p-3">
-        {user?.isAdmin && (
+        {user?.isAdmin && user.adminPath && (
           <Link
-            href="/admin"
+            href={user.adminPath}
             onClick={onCloseMobile}
             className="flex items-center justify-between rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-100 transition-colors hover:border-rose-400/60 hover:bg-rose-500/20"
           >

@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowClockwise,
   ArrowLeft,
@@ -61,6 +62,7 @@ interface AdminDashboardProps {
   actorId: string;
   actorEmail: string;
   serviceRoleConfigured: boolean;
+  pinEnabled?: boolean;
 }
 
 type DurationPreset = "keep" | "7" | "30" | "90" | "365" | "unlimited";
@@ -109,7 +111,10 @@ export function AdminDashboard({
   actorId,
   actorEmail,
   serviceRoleConfigured,
+  pinEnabled = false,
 }: AdminDashboardProps) {
+  const router = useRouter();
+  const [locking, setLocking] = useState(false);
   const [tab, setTab] = useState<"users" | "audit">("users");
   const [loading, setLoading] = useState(serviceRoleConfigured);
   const [refreshing, setRefreshing] = useState(false);
@@ -157,6 +162,16 @@ export function AdminDashboard({
       setToast((prev) => (prev === msg ? null : prev));
     }, 3500);
   }, []);
+
+  async function handleLockPanel() {
+    setLocking(true);
+    try {
+      await fetch("/api/admin/unlock", { method: "DELETE" });
+      router.refresh();
+    } finally {
+      setLocking(false);
+    }
+  }
 
   const loadData = useCallback(async (isManualRefresh = false) => {
     if (!serviceRoleConfigured) return;
@@ -441,6 +456,19 @@ export function AdminDashboard({
               <ShieldCheck size={14} aria-hidden="true" />
               <span>Sistem</span>
             </Link>
+
+            {pinEnabled && (
+              <button
+                type="button"
+                onClick={() => void handleLockPanel()}
+                disabled={locking}
+                title="Yönetici PIN kilidini hemen kapat"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:border-amber-400/60 hover:bg-amber-500/20 disabled:opacity-50"
+              >
+                <LockSimple size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">Kilitle</span>
+              </button>
+            )}
 
             {serviceRoleConfigured && (
               <>

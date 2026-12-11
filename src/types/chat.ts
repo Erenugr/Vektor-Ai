@@ -64,6 +64,7 @@ export interface UserProfile {
   plan?: "free" | "plus" | "team";
   planExpiresAt?: string | null;
   isAdmin?: boolean;
+  adminPath?: string | null;
 }
 
 export type PromptCategory = "Kodlama" | "Analiz" | "Yazım" | "Sistem";

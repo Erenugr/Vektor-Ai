@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { hasValidAdminPinCookie } from "@/lib/admin/pin";
 import { isUserAdmin } from "@/lib/auth/roles";
 import {
   createSupabaseAdminClient,
@@ -22,13 +23,7 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
   if (!supabase) {
     return {
       ok: false,
-      response: Response.json(
-        {
-          error: "Kimlik servisi yapılandırılmamış.",
-          code: "AUTH_UNAVAILABLE",
-        },
-        { status: 503 }
-      ),
+      response: Response.json({ error: "Bulunamadı." }, { status: 404 }),
     };
   }
 
@@ -36,22 +31,25 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
     data: { user },
   } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
 
-  if (!user) {
+  // Stealth 404: do not reveal admin API existence to unauthenticated or non-admin visitors
+  if (!user || !isUserAdmin(user)) {
     return {
       ok: false,
-      response: Response.json(
-        { error: "Bu işlem için yönetici girişi gerekli.", code: "UNAUTHORIZED" },
-        { status: 401 }
-      ),
+      response: Response.json({ error: "Bulunamadı." }, { status: 404 }),
     };
   }
 
-  if (!isUserAdmin(user)) {
+  // Enforce 2nd-layer Admin PIN cookie when ADMIN_ACCESS_PIN is configured
+  const pinUnlocked = await hasValidAdminPinCookie(user.id);
+  if (!pinUnlocked) {
     return {
       ok: false,
       response: Response.json(
-        { error: "Bu alana erişim yetkin bulunmuyor.", code: "FORBIDDEN" },
-        { status: 403 }
+        {
+          error: "Yönetici PIN kilidi açılmadan işlem yapılamaz.",
+          code: "ADMIN_PIN_REQUIRED",
+        },
+        { status: 423 }
       ),
     };
   }
