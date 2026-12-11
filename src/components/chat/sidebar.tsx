@@ -370,6 +370,27 @@ export function Sidebar({
 
       {/* Footer: Quota + Sync Status + Auth Card */}
       <div className="shrink-0 space-y-2 border-t border-[#19243b] bg-[#0a0f1c] p-3">
+        {user?.isAdmin && (
+          <Link
+            href="/admin"
+            onClick={onCloseMobile}
+            className="flex items-center justify-between rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-100 transition-colors hover:border-rose-400/60 hover:bg-rose-500/20"
+          >
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck
+                size={14}
+                weight="fill"
+                className="text-rose-400"
+                aria-hidden="true"
+              />
+              <span>Yönetim Paneli</span>
+            </span>
+            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-rose-200">
+              ADMIN
+            </span>
+          </Link>
+        )}
+
         <Link
           href="/status"
           onClick={onCloseMobile}
@@ -435,7 +456,24 @@ export function Sidebar({
                 <p className="truncate text-xs font-medium text-slate-100">
                   {user.email}
                 </p>
-                <p className="text-[10px] text-slate-400">Oturum açık</p>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <p className="text-[10px] text-slate-400">Oturum açık</p>
+                  {user.plan === "plus" && (
+                    <span className="rounded bg-emerald-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold text-emerald-300">
+                      PLUS
+                    </span>
+                  )}
+                  {user.plan === "team" && (
+                    <span className="rounded bg-violet-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold text-violet-200">
+                      TAKIM
+                    </span>
+                  )}
+                  {user.isAdmin && (
+                    <span className="rounded bg-rose-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold text-rose-200">
+                      ADMIN
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <button

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { VektorPlusView } from "@/components/plus/vektor-plus-view";
+import { getUserEntitlements, type VektorPlan } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,6 +18,9 @@ export default async function PlusPage({ searchParams }: PlusPageProps) {
   const fromCodex = params.from === "codex";
 
   let userEmail: string | null = null;
+  let activePlan: VektorPlan = "free";
+  let planExpiresAt: string | null = null;
+
   try {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
@@ -24,10 +28,22 @@ export default async function PlusPage({ searchParams }: PlusPageProps) {
         data: { user },
       } = await supabase.auth.getUser();
       userEmail = user?.email ?? null;
+      if (user) {
+        const ent = getUserEntitlements(user);
+        activePlan = ent.effectivePlan;
+        planExpiresAt = ent.planExpiresAt;
+      }
     }
   } catch {
     userEmail = null;
   }
 
-  return <VektorPlusView fromCodex={fromCodex} initialEmail={userEmail} />;
+  return (
+    <VektorPlusView
+      fromCodex={fromCodex}
+      initialEmail={userEmail}
+      activePlan={activePlan}
+      planExpiresAt={planExpiresAt}
+    />
+  );
 }

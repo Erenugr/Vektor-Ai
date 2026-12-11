@@ -60,6 +60,10 @@ export interface ConversationWithMessages extends ConversationSummary {
 export interface UserProfile {
   id: string;
   email: string;
+  role?: "user" | "moderator" | "admin";
+  plan?: "free" | "plus" | "team";
+  planExpiresAt?: string | null;
+  isAdmin?: boolean;
 }
 
 export type PromptCategory = "Kodlama" | "Analiz" | "Yazım" | "Sistem";

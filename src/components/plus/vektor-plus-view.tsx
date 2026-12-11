@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 interface VektorPlusViewProps {
   fromCodex: boolean;
   initialEmail: string | null;
+  activePlan?: "free" | "plus" | "team";
+  planExpiresAt?: string | null;
 }
 
 type BillingCycle = "monthly" | "yearly";
@@ -106,6 +108,8 @@ function formatTRY(amount: number): string {
 export function VektorPlusView({
   fromCodex,
   initialEmail,
+  activePlan = "free",
+  planExpiresAt = null,
 }: VektorPlusViewProps) {
   const [billing, setBilling] = useState<BillingCycle>("yearly");
   const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlanId | null>(null);
@@ -212,6 +216,36 @@ export function VektorPlusView({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-12">
+        {/* Active Plus / Team Membership Banner */}
+        {activePlan !== "free" && (
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/12 px-5 py-3.5 text-xs text-emerald-100">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/20 text-emerald-300">
+                <Crown size={18} weight="fill" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-semibold text-white">
+                  {activePlan === "team"
+                    ? "Aktif Vektor Takım Üyeliğin Var"
+                    : "Aktif Vektor Plus Üyeliğin Var"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-emerald-200/85">
+                  {planExpiresAt
+                    ? `Üyeliğin ${new Date(planExpiresAt).toLocaleDateString("tr-TR")} tarihine kadar aktif.`
+                    : "Üyeliğin süresiz olarak aktif tanımlanmıştır."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/codex"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+            >
+              <span>Vektor Codex&apos;i Aç</span>
+              <ArrowRight size={14} weight="bold" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
         {/* Context Banner when redirected from Vektor Codex tab */}
         {fromCodex && (
           <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-500/40 bg-violet-500/10 px-5 py-3.5 text-xs text-violet-100">
