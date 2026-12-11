@@ -185,7 +185,7 @@ export function Sidebar({
         </Link>
 
         <Link
-          href="/plus?from=codex"
+          href="/codex"
           onClick={onCloseMobile}
           className="flex w-full items-center justify-between rounded-xl border border-violet-500/30 bg-[#121730] px-3 py-2 text-xs font-medium text-slate-100 transition-colors hover:border-violet-400/60 hover:bg-[#181f3d] hover:text-white"
         >
@@ -198,7 +198,7 @@ export function Sidebar({
             <span>Vektor Codex</span>
           </span>
           <span className="rounded border border-violet-400/35 bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-200">
-            PLUS
+            IDE
           </span>
         </Link>
 

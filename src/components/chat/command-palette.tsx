@@ -104,10 +104,10 @@ function CommandPaletteDialog(props: Omit<CommandPaletteProps, "open">) {
       {
         id: "act-codex",
         group: "Hızlı Aksiyonlar",
-        label: "Vektor Codex Stüdyosu (Vektor Plus)",
-        sublabel: "Ayrı yazılım mühendisliği stüdyosu — Vektor Plus planına yükselt",
-        badge: "PLUS",
-        keywords: "vektor codex plus yazilim kodlama satin al yukselt pro",
+        label: "Vektor Codex IDE (/codex)",
+        sublabel: "Çoklu dosya kod üretimi, canlı önizleme ve konsol hata ayıklama",
+        badge: "IDE",
+        keywords: "vektor codex ide yazilim kodlama canli onizleme html css js",
         onSelect: onOpenCodex,
       },
       {

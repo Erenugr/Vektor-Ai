@@ -1491,7 +1491,7 @@ export function VektorWorkspace({ initialUser }: VektorWorkspaceProps) {
         onOpenPromptLibrary={() => setPromptLibraryOpen(true)}
         onOpenImageStudio={() => router.push("/studio")}
         onOpenYouTubeStudio={() => router.push("/youtube")}
-        onOpenCodex={() => router.push("/plus?from=codex")}
+        onOpenCodex={() => router.push("/codex")}
         onOpenStatus={() => router.push("/status")}
         onExportMarkdown={handleExportMarkdown}
         onExportJson={handleExportJson}
