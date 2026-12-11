@@ -453,6 +453,35 @@ export function AuthForm({
         return;
       }
 
+      // Supabase anti-enumeration: when email is ALREADY registered in auth.users,
+      // signUp returns error=null with identities=[] and sends ZERO email!
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        // Send a real 6-digit login/verification OTP via signInWithOtp instead
+        const { error: otpFallbackErr } = await supabase.auth.signInWithOtp({
+          email: trimmedEmail,
+          options: { shouldCreateUser: false },
+        });
+        if (otpFallbackErr) {
+          setError(
+            "Bu e-posta adresi zaten kayıtlı ve doğrulama e-postası gönderilemedi: " +
+              translateAuthError(otpFallbackErr.message)
+          );
+          return;
+        }
+        setVerifiedE164(e164);
+        setEmailOtp("");
+        setStep("verify-email");
+        setCooldownSec(60);
+        setSuccess(
+          `${trimmedEmail} adresi zaten kayıtlı olduğu için hesabına yeni bir 6 haneli doğrulama kodu gönderildi.`
+        );
+        return;
+      }
+
       setVerifiedE164(e164);
 
       // If Supabase returned an active session immediately (email confirm disabled),
@@ -539,13 +568,20 @@ export function AuthForm({
 
     setLoading(true);
     try {
+      const targetEmail = email.trim();
       const { error: resendErr } = await supabase.auth.resend({
         type: "signup",
-        email: email.trim(),
+        email: targetEmail,
       });
       if (resendErr) {
-        setError(translateAuthError(resendErr.message));
-        return;
+        const { error: otpErr } = await supabase.auth.signInWithOtp({
+          email: targetEmail,
+          options: { shouldCreateUser: false },
+        });
+        if (otpErr) {
+          setError(translateAuthError(otpErr.message));
+          return;
+        }
       }
       setCooldownSec(60);
       setSuccess("Yeni 6 haneli e-posta doğrulama kodu gönderildi.");
